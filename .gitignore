@@ -1,0 +1,16 @@
+# Xcode
+.DS_Store
+build/
+DerivedData/
+*.xcuserstate
+*.xcuserdata
+xcuserdata/
+*.ipa
+*.dSYM.zip
+*.dSYM
+*.p8
+*.p12
+*.mobileprovision
+.env
+__pycache__/
+*.pyc

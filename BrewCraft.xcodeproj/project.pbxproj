@@ -1,0 +1,374 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B10000000000000000000002 /* BrewCraftApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002 /* BrewCraftApp.swift */; };
+		B10000000000000000000003 /* CurriculumModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000003 /* CurriculumModels.swift */; };
+		B10000000000000000000004 /* BrewModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000004 /* BrewModels.swift */; };
+		B10000000000000000000005 /* PlayerModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000005 /* PlayerModels.swift */; };
+		B10000000000000000000006 /* AppStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000006 /* AppStore.swift */; };
+		B10000000000000000000007 /* CurriculumCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000007 /* CurriculumCatalog.swift */; };
+		B10000000000000000000008 /* CurriculumCatalogAdvanced.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000008 /* CurriculumCatalogAdvanced.swift */; };
+		B10000000000000000000009 /* CoffeeKnowledgeCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000009 /* CoffeeKnowledgeCatalog.swift */; };
+		B1000000000000000000000A /* BrewSimulationEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000A /* BrewSimulationEngine.swift */; };
+		B1000000000000000000000B /* QuizSessionViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000B /* QuizSessionViewModel.swift */; };
+		B1000000000000000000000C /* SoundManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000C /* SoundManager.swift */; };
+		B1000000000000000000000D /* HapticsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000D /* HapticsManager.swift */; };
+		B1000000000000000000000E /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000E /* Theme.swift */; };
+		B1000000000000000000000F /* BeanMascotView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000F /* BeanMascotView.swift */; };
+		B10000000000000000000010 /* CoffeeDiagramViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000010 /* CoffeeDiagramViews.swift */; };
+		B10000000000000000000011 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000011 /* ContentView.swift */; };
+		B10000000000000000000012 /* LearnTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000012 /* LearnTabView.swift */; };
+		B10000000000000000000013 /* QuizSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000013 /* QuizSessionView.swift */; };
+		B10000000000000000000014 /* BrewLabTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000014 /* BrewLabTabView.swift */; };
+		B10000000000000000000015 /* TastingTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000015 /* TastingTabView.swift */; };
+		B10000000000000000000016 /* ReferenceTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000016 /* ReferenceTabView.swift */; };
+		B10000000000000000000017 /* ProfileTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000017 /* ProfileTabView.swift */; };
+		B10000000000000000000018 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000018 /* Assets.xcassets */; };
+		B1000000000000000000001A /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001A /* PrivacyInfo.xcprivacy */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A10000000000000000000001 /* BrewCraft.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BrewCraft.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000002 /* BrewCraftApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrewCraftApp.swift; sourceTree = "<group>"; };
+		A10000000000000000000003 /* CurriculumModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurriculumModels.swift; sourceTree = "<group>"; };
+		A10000000000000000000004 /* BrewModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrewModels.swift; sourceTree = "<group>"; };
+		A10000000000000000000005 /* PlayerModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerModels.swift; sourceTree = "<group>"; };
+		A10000000000000000000006 /* AppStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStore.swift; sourceTree = "<group>"; };
+		A10000000000000000000007 /* CurriculumCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurriculumCatalog.swift; sourceTree = "<group>"; };
+		A10000000000000000000008 /* CurriculumCatalogAdvanced.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurriculumCatalogAdvanced.swift; sourceTree = "<group>"; };
+		A10000000000000000000009 /* CoffeeKnowledgeCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoffeeKnowledgeCatalog.swift; sourceTree = "<group>"; };
+		A1000000000000000000000A /* BrewSimulationEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrewSimulationEngine.swift; sourceTree = "<group>"; };
+		A1000000000000000000000B /* QuizSessionViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuizSessionViewModel.swift; sourceTree = "<group>"; };
+		A1000000000000000000000C /* SoundManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundManager.swift; sourceTree = "<group>"; };
+		A1000000000000000000000D /* HapticsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticsManager.swift; sourceTree = "<group>"; };
+		A1000000000000000000000E /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		A1000000000000000000000F /* BeanMascotView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BeanMascotView.swift; sourceTree = "<group>"; };
+		A10000000000000000000010 /* CoffeeDiagramViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoffeeDiagramViews.swift; sourceTree = "<group>"; };
+		A10000000000000000000011 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		A10000000000000000000012 /* LearnTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearnTabView.swift; sourceTree = "<group>"; };
+		A10000000000000000000013 /* QuizSessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuizSessionView.swift; sourceTree = "<group>"; };
+		A10000000000000000000014 /* BrewLabTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrewLabTabView.swift; sourceTree = "<group>"; };
+		A10000000000000000000015 /* TastingTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TastingTabView.swift; sourceTree = "<group>"; };
+		A10000000000000000000016 /* ReferenceTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReferenceTabView.swift; sourceTree = "<group>"; };
+		A10000000000000000000017 /* ProfileTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileTabView.swift; sourceTree = "<group>"; };
+		A10000000000000000000018 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A10000000000000000000019 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A1000000000000000000001A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		D10000000000000000000004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		C10000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000002 /* BrewCraft */,
+				C10000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		C10000000000000000000002 /* BrewCraft */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000002 /* BrewCraftApp.swift */,
+				C10000000000000000000004 /* Models */,
+				C10000000000000000000005 /* Engine */,
+				C10000000000000000000006 /* Audio */,
+				C10000000000000000000007 /* Views */,
+				A10000000000000000000018 /* Assets.xcassets */,
+				A10000000000000000000019 /* Info.plist */,
+				A1000000000000000000001A /* PrivacyInfo.xcprivacy */,
+			);
+			path = BrewCraft;
+			sourceTree = "<group>";
+		};
+		C10000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000001 /* BrewCraft.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		C10000000000000000000004 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000003 /* CurriculumModels.swift */,
+				A10000000000000000000004 /* BrewModels.swift */,
+				A10000000000000000000005 /* PlayerModels.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		C10000000000000000000005 /* Engine */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000006 /* AppStore.swift */,
+				A10000000000000000000007 /* CurriculumCatalog.swift */,
+				A10000000000000000000008 /* CurriculumCatalogAdvanced.swift */,
+				A10000000000000000000009 /* CoffeeKnowledgeCatalog.swift */,
+				A1000000000000000000000A /* BrewSimulationEngine.swift */,
+				A1000000000000000000000B /* QuizSessionViewModel.swift */,
+			);
+			path = Engine;
+			sourceTree = "<group>";
+		};
+		C10000000000000000000006 /* Audio */ = {
+			isa = PBXGroup;
+			children = (
+				A1000000000000000000000C /* SoundManager.swift */,
+				A1000000000000000000000D /* HapticsManager.swift */,
+			);
+			path = Audio;
+			sourceTree = "<group>";
+		};
+		C10000000000000000000007 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				A1000000000000000000000E /* Theme.swift */,
+				A1000000000000000000000F /* BeanMascotView.swift */,
+				A10000000000000000000010 /* CoffeeDiagramViews.swift */,
+				A10000000000000000000011 /* ContentView.swift */,
+				A10000000000000000000012 /* LearnTabView.swift */,
+				A10000000000000000000013 /* QuizSessionView.swift */,
+				A10000000000000000000014 /* BrewLabTabView.swift */,
+				A10000000000000000000015 /* TastingTabView.swift */,
+				A10000000000000000000016 /* ReferenceTabView.swift */,
+				A10000000000000000000017 /* ProfileTabView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		D10000000000000000000002 /* BrewCraft */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E10000000000000000000002 /* Build configuration list for PBXNativeTarget "BrewCraft" */;
+			buildPhases = (
+				D10000000000000000000003 /* Sources */,
+				D10000000000000000000004 /* Frameworks */,
+				D10000000000000000000005 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BrewCraft;
+			productName = BrewCraft;
+			productReference = A10000000000000000000001 /* BrewCraft.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		D10000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					D10000000000000000000002 = {
+						CreatedOnToolsVersion = 16.0;
+						DevelopmentTeam = G52H23284U;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = E10000000000000000000001 /* Build configuration list for PBXProject "BrewCraft" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = C10000000000000000000001;
+			productRefGroup = C10000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				D10000000000000000000002 /* BrewCraft */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		D10000000000000000000005 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000018 /* Assets.xcassets in Resources */,
+				B1000000000000000000001A /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		D10000000000000000000003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000002 /* BrewCraftApp.swift in Sources */,
+				B10000000000000000000003 /* CurriculumModels.swift in Sources */,
+				B10000000000000000000004 /* BrewModels.swift in Sources */,
+				B10000000000000000000005 /* PlayerModels.swift in Sources */,
+				B10000000000000000000006 /* AppStore.swift in Sources */,
+				B10000000000000000000007 /* CurriculumCatalog.swift in Sources */,
+				B10000000000000000000008 /* CurriculumCatalogAdvanced.swift in Sources */,
+				B10000000000000000000009 /* CoffeeKnowledgeCatalog.swift in Sources */,
+				B1000000000000000000000A /* BrewSimulationEngine.swift in Sources */,
+				B1000000000000000000000B /* QuizSessionViewModel.swift in Sources */,
+				B1000000000000000000000C /* SoundManager.swift in Sources */,
+				B1000000000000000000000D /* HapticsManager.swift in Sources */,
+				B1000000000000000000000E /* Theme.swift in Sources */,
+				B1000000000000000000000F /* BeanMascotView.swift in Sources */,
+				B10000000000000000000010 /* CoffeeDiagramViews.swift in Sources */,
+				B10000000000000000000011 /* ContentView.swift in Sources */,
+				B10000000000000000000012 /* LearnTabView.swift in Sources */,
+				B10000000000000000000013 /* QuizSessionView.swift in Sources */,
+				B10000000000000000000014 /* BrewLabTabView.swift in Sources */,
+				B10000000000000000000015 /* TastingTabView.swift in Sources */,
+				B10000000000000000000016 /* ReferenceTabView.swift in Sources */,
+				B10000000000000000000017 /* ProfileTabView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		E10000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		E10000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		E10000000000000000000005 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "";
+				DEVELOPMENT_TEAM = G52H23284U;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BrewCraft/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.cindy.BrewCraft;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		E10000000000000000000006 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "";
+				DEVELOPMENT_TEAM = G52H23284U;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BrewCraft/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.cindy.BrewCraft;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		E10000000000000000000001 /* Build configuration list for PBXProject "BrewCraft" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E10000000000000000000003 /* Debug */,
+				E10000000000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E10000000000000000000002 /* Build configuration list for PBXNativeTarget "BrewCraft" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E10000000000000000000005 /* Debug */,
+				E10000000000000000000006 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = D10000000000000000000001 /* Project object */;
+}

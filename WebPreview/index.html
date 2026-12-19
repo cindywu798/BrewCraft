@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BrewCraft — Interactive iOS Preview</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #FBF7F2;
+      --card: #FFFFFF;
+      --border: #E6D8C8;
+      --foreground: #26160E;
+      --muted-foreground: #6E5849;
+    }
+    .coffee-btn {
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .coffee-btn:active {
+      transform: translateY(2px);
+    }
+    input[type="range"] {
+      accent-color: #C67B38;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-3xl mx-auto px-3 sm:px-5 py-4 pb-24 space-y-4">
+    <!-- Top Header -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Vector Pip Bean Emblem -->
+        <div class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0" style="background: linear-gradient(135deg, #5C3320, #3A1F14);">
+          <svg viewBox="0 0 48 48" class="w-9 h-9" aria-hidden="true">
+            <path d="M18 9 C16 6, 20 5, 19 2" stroke="#E09A4B" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <path d="M26 8 C24 5, 28 4, 27 1" stroke="#E09A4B" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.7"/>
+            <rect x="12" y="12" width="24" height="30" rx="12" fill="#7A4728" stroke="#2D180E" stroke-width="2"/>
+            <path d="M24 14 C27 17, 21 20, 24 23" stroke="#2D180E" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <circle cx="19.5" cy="27.5" r="2.2" fill="#FFF7EE"/>
+            <circle cx="28.5" cy="27.5" r="2.2" fill="#FFF7EE"/>
+            <circle cx="19.5" cy="27.5" r="1.2" fill="#221008"/>
+            <circle cx="28.5" cy="27.5" r="1.2" fill="#221008"/>
+            <path d="M20.5 33 Q24 36.5 27.5 33" stroke="#FFF7EE" stroke-width="2" fill="none" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-lg font-extrabold tracking-tight">BrewCraft</h1>
+            <span class="text-xs font-bold px-2 py-0.5 rounded-full" style="background: rgba(198,123,56,0.16); color: #C67B38;">iOS Preview · English</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] truncate">Specialty Coffee Mastery · 8 Units · Brew Lab · Flavor Wheel · Atlas</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 text-xs font-bold">
+        <span id="hdr-rank" class="px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)]">Coffee Curious</span>
+        <span id="hdr-xp" class="px-2.5 py-1 rounded-full font-mono" style="background: rgba(59,122,87,0.15); color: #3B7A57;">0 XP</span>
+      </div>
+    </header>
+
+    <!-- Primary Tab Strip -->
+    <nav class="flex gap-1.5 overflow-x-auto pb-1" role="tablist">
+      <button data-tab="learn" class="tab-btn coffee-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap border border-[var(--border)]">Learn (8 Units)</button>
+      <button data-tab="lab" class="tab-btn coffee-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap border border-[var(--border)]">Brew Lab &amp; Timer</button>
+      <button data-tab="tasting" class="tab-btn coffee-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap border border-[var(--border)]">Flavor Wheel &amp; Log</button>
+      <button data-tab="atlas" class="tab-btn coffee-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap border border-[var(--border)]">Coffee Atlas</button>
+      <button data-tab="profile" class="tab-btn coffee-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap border border-[var(--border)]">Profile</button>
+    </nav>
+
+    <!-- Main Dynamic Stage -->
+    <main id="app-stage" class="space-y-4 min-w-0"></main>
+  </div>
+
+  <!-- Lesson & Quiz Modal -->
+  <div id="quiz-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5" style="background: rgba(20, 12, 8, 0.72);">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 shadow-2xl" id="quiz-modal-body"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE & DATA (Mirrors the native SwiftUI BrewCraft app)
+    // =========================================================================
+    const state = {
+      activeTab: 'learn',
+      labSubTab: 'sim',
+      tastingSubTab: 'wheel',
+      atlasSubTab: 'drinks',
+      atlasQuery: '',
+      xp: 0,
+      completedLessons: {},
+      solvedChallenges: new Set(),
+      brewsFinished: 0,
+      expandedUnit: 'u1',
+      selectedFamilyId: 'fruity',
+      sim: {
+        method: 'v60',
+        roast: 'Light',
+        grind: 5.2,
+        temp: 94,
+        ratio: 16.0,
+        time: 180,
+        activeChallenge: null
+      },
+      timer: {
+        recipeId: 'v60_single',
+        dose: 15,
+        elapsed: 0,
+        running: false,
+        intervalId: null,
+        done: false
+      },
+      journal: [
+        {
+          id: 1,
+          name: 'Yirgacheffe Worka',
+          roaster: 'Sample Roastery',
+          origin: 'Ethiopia',
+          process: 'Washed',
+          roast: 'Light',
+          method: 'V60',
+          tags: ['Jasmine', 'Bergamot', 'White Peach'],
+          scores: { aroma: 9, acidity: 9, sweetness: 8, body: 7, finish: 9 },
+          notes: 'Brewed 15g:240g at 94°C (2:55). Tea-like silky mouthfeel with bright Earl Grey aromatics as it cools.'
+        },
+        {
+          id: 2,
+          name: 'Huila Pink Bourbon',
+          roaster: 'Sample Roastery',
+          origin: 'Colombia',
+          process: 'Honey',
+          roast: 'Medium',
+          method: 'Espresso',
+          tags: ['Blood Orange', 'Caramel', 'Milk Chocolate'],
+          scores: { aroma: 8, acidity: 8, sweetness: 9, body: 9, finish: 8 },
+          notes: '18g in → 38g out in 29s at 93°C. Syrupy crema, juicy citrus sweetness, zero harsh bitterness.'
+        }
+      ]
+    };
+
+    const UNITS = [
+      {
+        id: 'u1', num: 1, title: 'Seed to Cup Foundations', color: '#3B7A57',
+        subtitle: 'Coffee cherries, botanical species, varietals, and the Coffee Belt.',
+        lessons: [
+          {
+            id: 'u1_l1', title: 'Inside the Coffee Cherry', mins: 4, xp: 40,
+            subtitle: 'Why coffee beans are actually roasted tropical fruit seeds.',
+            briefing: {
+              headline: 'Coffee Begins as a Tropical Stone Fruit',
+              summary: 'What we call a coffee bean is the seed inside a bright red or yellow fruit called a coffee cherry. Beneath the outer skin (exocarp) lies sweet pulp, sticky sugar-rich mucilage, protective parchment (endocarp), and thin silver skin wrapping twin flat-sided seeds.',
+              takeaways: [
+                'Each ripe cherry normally holds two flat seeds; ~5% form a single round seed called a Peaberry.',
+                'Mucilage is packed with pectin and sugars that fuel fermentation during processing.',
+                'Harvest ripeness directly drives sweetness—under-ripe cherries roast into papery, bitter "quakers".'
+              ],
+              tip: 'Cascara on a specialty menu is a sweet, hibiscus-like herbal tea brewed from dried coffee cherry skins!'
+            },
+            questions: [
+              {
+                kind: 'CONCEPT CHECK',
+                prompt: 'Which sticky, sugar-rich layer surrounds the parchment inside a coffee cherry and fuels fermentation?',
+                choices: ['Mucilage', 'Silver skin (chaff)', 'Exocarp (outer skin)', 'Endosperm'],
+                correct: 0,
+                explanation: 'Mucilage is the honey-like pectin coating left on beans during Honey processing.'
+              },
+              {
+                kind: 'BREW SEQUENCE',
+                type: 'sequence',
+                prompt: 'Order the coffee cherry layers from the OUTSIDE in toward the green seed:',
+                sequence: ['Skin (Exocarp)', 'Pulp & Mucilage', 'Parchment', 'Green Seed'],
+                explanation: 'Peeling inward goes: Skin (Exocarp) → Pulp & Mucilage → Parchment → Silver Skin → Green Seed.'
+              },
+              {
+                kind: 'FACT OR MYTH',
+                prompt: 'Fact or Myth: Under-ripe green coffee cherries still taste sweet if you simply roast them darker.',
+                choices: ['Myth — under-ripe beans lack sugars and become bitter, papery "quakers"', 'Fact — dark roasting converts green starches into sweet caramel'],
+                correct: 0,
+                explanation: 'Myth! Roasting can only caramelize sugars that already developed on the coffee branch.'
+              }
+            ]
+          },
+          {
+            id: 'u1_l2', title: 'Arabica, Robusta & Varietals', mins: 4, xp: 40,
+            subtitle: 'Why species and plant genetics shape every sip.',
+            briefing: {
+              headline: 'Species Sets the Baseline; Varietal Paints the Nuance',
+              summary: 'Over 98% of global coffee comes from Coffea arabica (~60%) and Coffea canephora / Robusta (~40%). Like wine grapes, Arabica branches into celebrated varietals including Bourbon, Typica, SL28, and Gesha.',
+              takeaways: [
+                'Arabica has ~60% more lipids and nearly twice the sugars of Robusta—yielding floral, fruity nuance.',
+                'Robusta packs nearly double the caffeine, thick crema, and bold earthy cocoa.',
+                'Gesha shines with jasmine & bergamot; Kenyan SL28 bursts with blackcurrant.'
+              ],
+              tip: 'Classic Italian espresso blends often include 10–20% fine Robusta for thick tiger-striped crema.'
+            },
+            questions: [
+              {
+                kind: 'CONCEPT CHECK',
+                prompt: 'Why does Robusta taste more bitter and resist lowland pests better than Arabica?',
+                choices: ['Nearly twice the caffeine and higher chlorogenic acid', 'It only grows above 2,200 meters', 'Double the fruit lipids and sucrose', 'Zero natural oils'],
+                correct: 0,
+                explanation: 'Caffeine evolved as a natural insect deterrent—Robusta has ~2.2–2.7% caffeine vs ~1.3% in Arabica.'
+              },
+              {
+                kind: 'CONCEPT CHECK',
+                prompt: 'Which rare heirloom varietal made legendary in Boquete, Panama is famous for jasmine and bergamot aromatics?',
+                choices: ['Gesha (Geisha)', 'Catimor', 'Liberica', 'Conilon'],
+                correct: 0,
+                explanation: 'Gesha skyrocketed to fame at Best of Panama for its floral jasmine tea and white peach perfume.'
+              }
+            ]
+          },
+          {
+            id: 'u1_l3', title: 'The Coffee Belt & Terroir', mins: 4, xp: 45,
+            subtitle: 'How latitude, altitude, and soil write flavor into the bean.',
+            briefing: {
+              headline: 'Higher Altitude = Slower Ripening = Denser Flavor',
+              summary: 'Coffee grows between 23.5°N and 23.5°S. Cool mountain nights above 1,400 meters slow cherry ripening, packing complex organic acids and sugars into dense seeds.',
+              takeaways: [
+                'East Africa (Ethiopia, Kenya): floral jasmine, bergamot citrus, juicy berries.',
+                'Latin America (Colombia, Guatemala, Brazil): chocolate, roasted nuts, caramel balance.',
+                'Asia-Pacific (Sumatra, Java): full syrupy body, sweet cedar, warming spice.'
+              ],
+              tip: 'Look for elevation in meters (e.g. 1,850 masl) on specialty bags—denser high-grown beans reward hotter brew water!'
+            },
+            questions: [
+              {
+                kind: 'BARISTA DIAL-IN',
+                banner: 'Guest Palate Request: Floral · Citrus · Delicate Tea-Like Body',
+                prompt: 'Which origin should you recommend first?',
+                choices: ['Washed Ethiopia (Yirgacheffe or Guji)', 'Wet-Hulled Sumatra Dark Roast', 'Low-elevation Brazilian Robusta', 'Charcoal French Roast'],
+                correct: 0,
+                explanation: 'High-grown washed Ethiopian Yirgacheffe is world-famous for fragrant jasmine, bergamot, and tea-like elegance.'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'u2', num: 2, title: 'Harvest & Processing', color: '#B8434A',
+        subtitle: 'How Washed, Natural, Honey, and Anaerobic methods transform taste.',
+        lessons: [
+          {
+            id: 'u2_l1', title: 'Washed (Wet) Process', mins: 4, xp: 45,
+            subtitle: 'Precision fermentation for crystal-clear terroir and sparkling acidity.',
+            briefing: {
+              headline: 'Removing the Fruit to Spotlight the Seed',
+              summary: 'Fresh cherries are depulped immediately, fermented 12–48h so microbes break down sticky mucilage, washed clean, and dried to ~11% moisture.',
+              takeaways: [
+                'Delivers the cleanest, most transparent expression of origin and varietal.',
+                'Highlights crisp citrus, floral aromatics, and clean tea-like finish.',
+                'Careful drying to 10.5–11.5% moisture prevents mold and staleness.'
+              ],
+              tip: 'Taste two Washed coffees side by side when learning to recognize country terroir.'
+            },
+            questions: [
+              {
+                kind: 'BREW SEQUENCE',
+                type: 'sequence',
+                prompt: 'Arrange the Washed coffee process steps in chronological order:',
+                sequence: ['Depulp Cherries', 'Ferment Mucilage', 'Wash Clean', 'Dry to ~11%'],
+                explanation: 'Fruit comes off first, fermentation loosens mucilage, washing cleans the parchment, and drying stabilizes moisture.'
+              }
+            ]
+          },
+          {
+            id: 'u2_l2', title: 'Natural & Honey Processes', mins: 4, xp: 45,
+            subtitle: 'Sun-dried fruit sweetness, berry bombs, and golden mucilage.',
+            briefing: {
+              headline: 'Drying Inside the Fruit Changes Everything',
+              summary: 'Natural coffees dry inside the whole sweet cherry under the sun for weeks, creating lush blueberry jam and syrupy body. Honey process removes the skin but leaves sticky fruit mucilage intact.',
+              takeaways: [
+                'Natural Process: explosive ripe berry, tropical fruit, winey heavy body.',
+                'Honey Process uses ZERO bee honey—"miel" refers to sticky coffee fruit mucilage!',
+                'Black Honey keeps the most mucilage and dries slowest in shade for jammy depth.'
+              ],
+              tip: 'Natural beans are more porous—try dropping water temp 1–2°C if a Natural pour-over tastes muddled.'
+            },
+            questions: [
+              {
+                kind: 'FACT OR MYTH',
+                prompt: 'Fact or Myth: Honey-processed coffee is coated in local bee honey on drying beds.',
+                choices: ['Myth — it refers to sticky coffee fruit mucilage ("miel") left on the bean while drying', 'Fact — farms glaze parchment in raw wildflower honey'],
+                correct: 0,
+                explanation: 'Myth! No bee honey is ever added—the name comes from the golden sticky fruit mucilage.'
+              }
+            ]
+          },
+          { id: 'u2_l3', title: 'Anaerobic & Wet-Hulled Crafts', mins: 4, xp: 50, subtitle: 'Oxygen-free fermentation tanks, Sumatra Giling Basah, and green defects.',
+            briefing: { headline: 'Modern Fermentation & Regional Traditions', summary: 'Anaerobic fermentation seals coffee in oxygen-free tanks to boost cinnamon and tropical esters, while Sumatra Wet-Hulling removes parchment early for syrupy earthy body.', takeaways: ['Anaerobic fermentation borrows directly from winemaking.', 'Giling Basah gives Sumatra low acidity, cedar, and dark cocoa.', 'Swiss Water uses flavor-saturated extract + carbon filters for solvent-free decaf.'], tip: 'Anaerobic lots extract super fast—brew slightly cooler (~90°C) for clean sweetness.' },
+            questions: [{ kind: 'CONCEPT CHECK', prompt: 'What defines an Anaerobic Fermentation coffee process?', choices: ['Fermenting coffee in sealed, oxygen-free tanks with one-way valves', 'Roasting without heat in a vacuum', 'Washing beans with sparkling soda water', 'Freezing cherries in nitrogen'], correct: 0, explanation: 'Oxygen-free sealed tanks guide lactic microbes and yeasts to generate spiced, creamy, tropical aromatics.' }]
+          }
+        ]
+      },
+      {
+        id: 'u3', num: 3, title: 'Roasting Science', color: '#8B522E',
+        subtitle: 'Maillard chemistry, First Crack, roast curves, and degassing.',
+        lessons: [
+          {
+            id: 'u3_l1', title: 'Maillard & First Crack', mins: 5, xp: 50,
+            subtitle: 'How green seeds transform into 800+ aromatic compounds.',
+            briefing: {
+              headline: 'Roasting Is Controlled Thermal Chemistry',
+              summary: 'Inside the roaster, beans move from Drying (~150°C) through Maillard Browning (amino acids + sugars = nutty/cocoa) to First Crack (~196°C), when internal steam pops the bean open.',
+              takeaways: ['Maillard (~150–195°C) creates savory sweetness and toasted aromas.', 'First Crack (~196°C) marks the audible start of light roast.', 'Second Crack (~224°C) pushes natural oils to the surface with smoky bitterness.'],
+              tip: 'Roasters track DTR (Development Time Ratio)—the percentage of roast time spent after First Crack.'
+            },
+            questions: [
+              { kind: 'CONCEPT CHECK', prompt: 'What causes the audible snap of First Crack around 196°C?', choices: ['Trapped steam and CO₂ pressure bursting the bean cell walls', 'Metal drum snapping from heat', 'Surface oils catching fire', 'Caffeine shattering'], correct: 0, explanation: 'Just like popcorn, built-up vapor pressure expands the bean to nearly double its raw volume.' },
+              { kind: 'FACT OR MYTH', prompt: 'Fact or Myth: Dark roast coffee contains dramatically more caffeine than light roast.', choices: ['Myth — caffeine is heat-stable; per scoop, dense light roast actually holds slightly more!', 'Fact — roasting longer creates extra caffeine molecules'], correct: 0, explanation: 'Myth! Bold roasted bitterness does not equal extra caffeine.' }
+            ]
+          },
+          { id: 'u3_l2', title: 'Light, Medium & Dark Profiles', mins: 4, xp: 45, subtitle: 'Origin clarity, roast solubility, and caffeine myths.', briefing: { headline: 'Origin Clarity vs. Roast Sweetness', summary: 'Darker roasts are more porous and extract much faster—brew Light at 93–96°C and Dark at 86–90°C to avoid harsh bitterness.', takeaways: ['Light: matte, dense, floral/bright.', 'Medium: peak caramel & milk chocolate.', 'Dark: glossy oils, bittersweet cocoa, brew cooler!'], tip: 'Dropping water temperature from 95°C to 88°C transforms harsh dark roast into velvety dark chocolate.' }, questions: [{ kind: 'BARISTA DIAL-IN', banner: 'Bean Change: Light Roast (95°C) → Oily Dark Roast', prompt: 'How should you adjust V60 water temperature?', choices: ['Lower water temp to 86–90°C because dark roasts extract rapidly', 'Boil hotter to 100°C', 'Double brew time to 6 minutes', 'Grind Turkish fine'], correct: 0, explanation: 'Porous dark roasts surrender bitter tannins fast at high heat; cooler water keeps them smooth.' }] },
+          { id: 'u3_l3', title: 'Degassing, Freshness & Storage', mins: 4, xp: 45, subtitle: 'Resting beans off-roast and fighting coffee\'s 4 enemies.', briefing: { headline: 'Rest Your Beans, Grind Fresh Right Before Brewing', summary: 'Freshly roasted beans vent CO₂ for days. Rest filter coffee 4–7 days and espresso 7–14 days, keep beans away from Oxygen/Light/Heat/Moisture, and skip the humid fridge!', takeaways: ['One-way bag valves let CO₂ out while blocking oxygen.', 'Grinding right before brewing preserves volatile florals.', 'Never store daily coffee in the fridge (condensation + odors).'], tip: 'Espresso pulled 12 hours off-roast foams wildly and tastes sharp/gassy from excess CO₂.' }, questions: [{ kind: 'CONCEPT CHECK', prompt: 'What is the role of the tiny round one-way valve on specialty coffee bags?', choices: ['Vents trapped CO₂ gas out while blocking staling oxygen from entering', 'Purely a scratch-and-sniff vent', 'Sprays nitrogen inside', 'Filters dust'], correct: 0, explanation: 'Fresh beans release CO₂ for weeks; the one-way valve keeps bags from bursting while blocking oxygen.' }] }
+        ]
+      },
+      {
+        id: 'u4', num: 4, title: 'Extraction Physics', color: '#3D6B82',
+        subtitle: 'Burr grinders, Extraction Yield (EY %), TDS strength, and water chemistry.',
+        lessons: [
+          {
+            id: 'u4_l1', title: 'Burr Grinders & Particle Size', mins: 4, xp: 50,
+            subtitle: 'Why grind uniformity is the foundation of sweet coffee.',
+            briefing: { headline: 'Surface Area Controls Extraction Speed', summary: 'Finer grinds expose more surface area and slow flow (more extraction). Blade choppers make boulders (sour) and dust fines (bitter) at the same time; burr grinders crush evenly.', takeaways: ['Finer = MORE extraction; Coarser = LESS extraction.', 'Excess powdery fines clog paper filters and cause dry astringency.', 'Upgrading to a burr grinder is the #1 home coffee leap.'], tip: 'Try adjusting grind size in the Brew Lab tab to see Extraction Yield shift in real time!' },
+            questions: [
+              { kind: 'BREW SEQUENCE', type: 'sequence', prompt: 'Order these methods from FINEST grind to COARSEST grind:', sequence: ['Espresso', 'V60 Pour-Over', 'French Press', 'Cold Brew'], explanation: 'Short high-pressure brews need fine particles; 14-hour cold steeps need extra-coarse grinds.' }
+            ]
+          },
+          {
+            id: 'u4_l2', title: 'Extraction Yield & Brew Ratios', mins: 5, xp: 55,
+            subtitle: 'Separating Extraction (flavor balance) from Strength (concentration).',
+            briefing: { headline: 'Compounds Dissolve in a Predictable Order', summary: 'Acids dissolve first (sour), sugars dissolve next (18–22% EY sweet spot), and bitter tannins dissolve last. Strength (TDS %) is controlled mainly by your coffee-to-water ratio (1:16 filter golden ratio).', takeaways: ['Ideal Extraction Yield (EY): 18%–22%.', 'Golden Filter Ratio: 1:15 to 1:17 (e.g., 15g coffee : 240g water).', 'Strong ≠ Bitter!'], tip: 'Weigh coffee and water in grams on a digital scale—1g water = 1ml!' },
+            questions: [
+              { kind: 'CONCEPT CHECK', prompt: 'For a 1:16 pour-over with 18g of coffee, how many grams of water do you pour?', choices: ['288 grams', '180 grams', '360 grams', '160 grams'], correct: 0, explanation: '18g × 16 = 288g water.' }
+            ]
+          },
+          { id: 'u4_l3', title: 'Water Chemistry & Temperature', mins: 4, xp: 50, subtitle: 'Minerals, alkalinity, and the boiling-water myth.', briefing: { headline: 'Minerals Are Flavor Magnets', summary: 'Filter coffee is 98.5% water. Pure distilled water tastes flat because Magnesium & Calcium ions bind to aroma molecules, while too much bicarbonate neutralizes bright acidity.', takeaways: ['Ideal water: clean, filtered, ~50–150 ppm TDS.', '100°C water does NOT burn beans roasted at 200°C+!', 'Excess limescale alkalinity makes fruity beans taste flat and chalky.'], tip: 'Use a fresh carbon filter pitcher instead of unfiltered hard tap water.' }, questions: [{ kind: 'FACT OR MYTH', prompt: 'Fact or Myth: Boiling water (100°C) literally burns coffee grounds.', choices: ['Myth — beans were already roasted around 200°C; hot water simply extracts faster', 'Fact — anything over 90°C scorches coffee into ash'], correct: 0, explanation: 'Myth! Hotter water increases extraction speed, which is ideal for dense light roasts.' }] }
+        ]
+      },
+      {
+        id: 'u5', num: 5, title: 'Manual Filter Brewing', color: '#C67B38',
+        subtitle: 'Pour-over bloom physics, French Press immersion, AeroPress & Iced Flash Brew.',
+        lessons: [
+          { id: 'u5_l1', title: 'Pour-Over Mastery (V60 & Kalita)', mins: 5, xp: 55, subtitle: 'Rinsing paper, 45s bloom, spiral pours & flat coffee beds.', briefing: { headline: 'Percolation Rewards Calm, Even Flow', summary: 'Rinse paper filters first, bloom with 2–3× coffee weight for 45 seconds to vent CO₂, and finish with a gentle swirl so grounds settle into a flat bed.', takeaways: ['Pre-wet paper to remove papery taste & preheat the cone.', '45s Bloom vents CO₂ gas so water wets grounds evenly.', 'Flat coffee bed = even extraction!'], tip: 'Avoid pouring straight down bare paper walls (bypass).' }, questions: [{ kind: 'BREW SEQUENCE', type: 'sequence', prompt: 'Order the V60 pour-over ritual:', sequence: ['Rinse Filter', 'Dose & Level', '45s Bloom', 'Spiral Pours'], explanation: 'Rinse & preheat → Dose → 45s Bloom → Concentric spiral pours → Gentle swirl.' }] },
+          { id: 'u5_l2', title: 'Immersion Brewing (French Press)', mins: 4, xp: 45, subtitle: 'Full-body oils and clean silt-free pouring.', briefing: { headline: 'Full Saturation & Plush Body', summary: 'Metal mesh lets natural coffee oils through for creamy mouthfeel. Skim floating crust at 4 min, let silt settle 4–5 min, and rest the plunger right at the liquid surface!', takeaways: ['Metal mesh = rich oils & heavy body.', 'Don\'t slam the plunger into settled mud.', 'Decant right away so grounds stop extracting.'], tip: 'Gravity is a cleaner filter than any metal mesh!' }, questions: [{ kind: 'CONCEPT CHECK', prompt: 'Why does French Press taste heavier in body than Chemex?', choices: ['Metal mesh lets natural coffee oils and micro-fines pass into the cup, while thick Chemex paper traps them', 'French Press brews at 9 bars', 'Glass carafes add lipids', 'Chemex removes sugar'], correct: 0, explanation: 'Retained coffee oils create French Press\'s velvety mouthfeel.' }] },
+          { id: 'u5_l3', title: 'AeroPress, Chemex & Cold Brew', mins: 4, xp: 50, subtitle: 'Thick paper clarity and Japanese Flash Brew vs. Cold Brew.', briefing: { headline: 'Match the Brewer to the Cup Texture', summary: 'Chemex paper is 20–30% thicker for crystal clarity; AeroPress builds ~0.5–1 bar of hybrid pressure; Japanese Iced Pour-Over locks in sparkling floral aromas that cold water can\'t extract.', takeaways: ['Japanese Flash Brew = 60% hot pour directly onto 40% ice.', 'Cold Brew = smooth, chocolatey, low acidity.', 'AeroPress ≠ 9-bar true espresso, but makes delicious silky concentrate.'], tip: 'Try our Japanese Iced Flash Brew recipe inside the Brew Timer tab!' }, questions: [{ kind: 'CONCEPT CHECK', prompt: 'Why does Japanese Flash Brew taste brighter and more floral than Cold Brew?', choices: ['Hot water extracts volatile floral/citrus aromatics and ice chills them immediately', 'Ice cubes add citrus acid', 'Cold Brew uses zero grounds', 'Cold water extracts 10× more acid'], correct: 0, explanation: 'Thermal energy unlocks delicate fruit esters and acids that cold water leaves behind.' }] }
+        ]
+      },
+      {
+        id: 'u6', num: 6, title: 'Espresso & Dialing In', color: '#4A2C1D',
+        subtitle: '9-bar ratios, WDT puck prep, channeling, and sour vs. bitter diagnostics.',
+        lessons: [
+          { id: 'u6_l1', title: 'Dose, Yield & 9-Bar Ratios', mins: 5, xp: 55, subtitle: 'Ristretto (1:1.5), Normale (1:2), Lungo (1:3), and crema science.', briefing: { headline: 'The Espresso Triad: Dose · Yield · Time', summary: 'Measure espresso by weight in grams (not bubbly volume!). Start at 18g in → 36g out in 25–32s, then tune by taste.', takeaways: ['Ristretto (1:1.5) = syrupy & intense.', 'Normale (1:2) = balanced specialty benchmark.', 'Lungo (1:2.5–3) = shines with dense light single-origins!'], tip: 'Always stir your espresso with a spoon before sipping to blend stratified layers.' }, questions: [{ kind: 'BARISTA DIAL-IN', banner: 'Shot Log: 18g → 36g in 15s (Fast) · Taste: Sour & Thin', prompt: 'What is your FIRST adjustment?', choices: ['Grind finer to add puck resistance and slow the shot toward ~28s', 'Grind coarser to hit 10s', 'Drop water temp to 80°C', 'Pull 15g with the same grind'], correct: 0, explanation: 'Fast flow = not enough puck resistance. Grinding finer restores balanced ~28s extraction.' }] },
+          { id: 'u6_l2', title: 'Puck Prep & Channeling', mins: 4, xp: 50, subtitle: 'WDT needles, dead-level tamping, and reading a bottomless portafilter.', briefing: { headline: 'Water Takes the Path of Least Resistance', summary: 'Clumps or crooked tamps cause 9-bar water to blast cracks ("channeling"), creating harsh bitterness and sourness in the exact same cup.', takeaways: ['WDT needles fluff clumps cleanly before tamping.', 'Level tamp beats brute force every time.', 'Sideways spritzes from a bottomless portafilter signal channeling.'], tip: '6 seconds of low-pressure pre-infusion helps seal puck micro-cracks.' }, questions: [{ kind: 'CONCEPT CHECK', prompt: 'What does WDT (Weiss Distribution Technique) accomplish before tamping?', choices: ['Breaks up clumps for uniform puck density and prevents channeling', 'Pokes drainage holes through the puck', 'Cools the portafilter', 'Strips coffee oils'], correct: 0, explanation: 'Even dry distribution eliminates low-density pockets where channeling begins.' }] },
+          { id: 'u6_l3', title: 'Diagnosing Sour vs. Bitter Shots', mins: 4, xp: 55, subtitle: 'Using taste to dial in like a head barista.', briefing: { headline: 'Avoid Sour-Bitter Confusion', summary: 'Sour hits sharply like lemon (under-extracted → extract MORE via finer grind or longer ratio). Bitter lingers dryly like dark cocoa burn (over-extracted → extract LESS via coarser grind or shorter ratio).', takeaways: ['Always stir espresso before tasting.', 'Light roasts often blossom at 1:2.5 ratio.', 'Change ONE variable at a time.'], tip: 'Practice rescuing sour and bitter shots in our Brew Lab Dial-In Challenges!' }, questions: [{ kind: 'BARISTA DIAL-IN', banner: 'Light-Roast Kenyan Espresso: 18g → 36g in 33s · Still Sharp & Sour', prompt: 'What is the smartest dial-in move?', choices: ['Extend yield ratio longer (e.g., 18g → 45g, 1:2.5) to pull more balancing sweetness', 'Shorten to 18g ristretto', 'Drop temp to 85°C', 'Halve the coffee dose'], correct: 0, explanation: 'Dense light roasts need extra water yield to dissolve enough caramelized sweetness.' }] }
+        ]
+      },
+      {
+        id: 'u7', num: 7, title: 'Milk Science & Café Menu', color: '#A86424',
+        subtitle: '60°C microfoam chemistry, Cortado vs. Flat White, and latte art physics.',
+        lessons: [
+          { id: 'u7_l1', title: 'Milk Chemistry & Microfoam', mins: 4, xp: 50, subtitle: 'Stretch early (<37°C), vortex smooth, stop at 55–65°C.', briefing: { headline: 'Stretch Early, Vortex Smooth, Stop at 60°C', summary: 'Introduce tiny air kisses while milk is cold, then submerge the steam tip to spin a polishing vortex up to 55–65°C—peak perceived lactose sweetness before proteins scald at 70°C+.', takeaways: ['Purge wand before & after every pitch.', '55–65°C = peak natural sweetness & wet-paint microfoam.', '70°C+ denatures whey proteins into flat, eggy scalded milk.'], tip: 'Always start with cold milk so you have time to polish bubbles silky-smooth.' }, questions: [{ kind: 'CONCEPT CHECK', prompt: 'What is the ideal steaming temperature window for sweet, silky dairy microfoam?', choices: ['55°C to 65°C (130°F–150°F)', '85°C to 95°C', '30°C to 38°C', '100°C boiling'], correct: 0, explanation: 'Lactose tastes sweetest around 60°C before whey proteins scald past 70°C.' }] },
+          { id: 'u7_l2', title: 'Classic Espresso Drinks Decoded', mins: 4, xp: 50, subtitle: 'Macchiato, Cortado, Flat White, Cappuccino & Latte.', briefing: { headline: 'Same Espresso, Different Ratio & Foam', summary: 'Almost every classic café drink starts with a double espresso and varies milk volume and foam thickness—from 2 oz Macchiato and 1:1 Cortado to silky Flat White and pillowy Cappuccino.', takeaways: ['Cortado = 1:1 espresso & warm milk (~4 oz).', 'Flat White = thin silky microfoam; Cappuccino = thick plush foam.', 'Long Black pulls espresso ON TOP of hot water to keep crema intact.'], tip: 'Explore visual cross-sections of all 10 drinks in the Coffee Atlas tab!' }, questions: [{ kind: 'BREW SEQUENCE', type: 'sequence', prompt: 'Rank from MOST ESPRESSO-FORWARD to MILKIEST:', sequence: ['Macchiato', 'Cortado', 'Flat White', 'Caffè Latte'], explanation: 'Cup milk volume climbs cleanly: Macchiato (2 oz) → Cortado (4 oz) → Flat White (5.5 oz) → Latte (10 oz).' }] },
+          { id: 'u7_l3', title: 'Plant Milks & Latte Art Physics', mins: 4, xp: 50, subtitle: 'Barista Oat buffers and high-vs-low pouring heights.', briefing: { headline: 'Contrast, Height & Surface Tension', summary: 'Barista plant milks add acidity buffers so they don\'t curdle in bright espresso. For crisp latte art: pour HIGH to sink under crema, then drop LOW to float white foam on top!', takeaways: ['Steam oat/soy gentler (~55°C) to avoid splitting.', 'High pour = smooth caramel canvas; Low pour = crisp white art.', 'Swirl both cup and pitcher right before pouring.'], tip: 'Tilt the cup 45° so your pitcher spout kisses the crema surface!' }, questions: [{ kind: 'CONCEPT CHECK', prompt: 'Why do Barista Edition oat milks resist curdling in espresso?', choices: ['Acidity buffers and emulsified oils stabilize plant proteins against hot acidic shots', 'They secretly contain 50% dairy cream', 'All water is removed', 'They contain baking soda'], correct: 0, explanation: 'Buffers neutralize acidic shock while balanced oils build elastic microfoam.' }] }
+        ]
+      },
+      {
+        id: 'u8', num: 8, title: 'Sensory Cupping', color: '#6B4C9A',
+        subtitle: 'The SCA cupping protocol, 5 sensory pillars, and the Flavor Wheel.',
+        lessons: [
+          { id: 'u8_l1', title: 'The SCA Cupping Protocol', mins: 4, xp: 50, subtitle: 'Fragrance vs. Aroma, breaking the crust, and loud slurping.', briefing: { headline: 'Standardized Tasting Across Origins', summary: 'Cupping uses filterless 1:18 immersion bowls so every coffee is judged fairly. Smell dry Fragrance, pour 93°C water for wet Aroma, break the crust at 4:00, and slurp loudly as it cools!', takeaways: ['Fragrance = dry grounds; Aroma = wet infusion.', 'Slurping atomizes coffee and pushes aromas retronasally.', 'Great specialty coffee tastes even sweeter as it cools to 45–55°C!'], tip: 'Taste two different origins side by side at home—contrast trains your palate fast!' }, questions: [{ kind: 'CONCEPT CHECK', prompt: 'Why do coffee pros slurp loudly off their cupping spoons?', choices: ['Atomizes coffee across taste buds and sends volatile aromas up the retronasal passage', 'Purely polite table etiquette', 'Chemically removes bitterness', 'Prevents spoons from clinking'], correct: 0, explanation: 'Up to 80% of flavor perception is retronasal olfaction unlocked by slurping air with coffee.' }] },
+          { id: 'u8_l2', title: 'Acidity, Sweetness, Body & Finish', mins: 4, xp: 50, subtitle: 'Speaking the 5-axis language of 80+ point specialty coffee.', briefing: { headline: 'Five Clear Sensory Pillars', summary: 'Assess Acidity (juicy apple/citrus sparkle), Sweetness (caramel/honey roundness), Body (tea-like vs. syrupy weight), Balance, and Clean Finish. 80+ points on the SCA scale earns Specialty status.', takeaways: ['Malic = crisp apple; Citric = lemon/orange; Phosphoric = Kenyan sparkle.', 'Body = tactile weight on your tongue.', '80+ SCA points with zero primary defects = Specialty Grade.'], tip: 'Ask: "Does this cup feel like skim milk, whole milk, or melted chocolate on my tongue?"' }, questions: [{ kind: 'CONCEPT CHECK', prompt: 'What minimum score on the SCA 100-point scale defines Specialty Coffee?', choices: ['80 points or higher', '50 points or higher', '98 points or higher', '65 points or higher'], correct: 0, explanation: '80+ points by certified Q-Graders is the global benchmark for Specialty Coffee.' }] },
+          { id: 'u8_l3', title: 'Navigating the Flavor Wheel', mins: 4, xp: 60, subtitle: 'Working from center outward to name real volatile aromatics.', briefing: { headline: 'Start Broad at the Center, Zoom Outward', summary: 'Coffee tasting notes aren\'t added syrups—roasted beans naturally create 800+ volatile aromatics shared with fruits, flowers, and cocoa! Start at the wheel\'s center (Fruity) and narrow outward (Berry → Blueberry).', takeaways: ['Inside-Out: Broad Family → Subcategory → Specific Note.', 'Natural volatile esters/pyrazines create real food associations.', 'Explore all 9 families interactively in our Tasting Studio tab!'], tip: 'Use binary questions: "Is this fruit brighter like Citrus, jammy like Berry, or soft like Stone Fruit?"' }, questions: [{ kind: 'FACT OR MYTH', prompt: 'Fact or Myth: "Blueberry & Jasmine" on a specialty bag means the roaster sprayed blueberry flavoring on the beans.', choices: ['Myth — those aromas form naturally from volatile organic compounds inside roasted beans', 'Fact — roasters infuse real blueberry juice after First Crack'], correct: 0, explanation: 'Myth! Roasted coffee naturally generates hundreds of the same aroma molecules found in berries and blossoms.' }] }
+        ]
+      }
+    ];
+
+    const METHODS = {
+      v60: { name: 'V60 Pour-Over', short: 'V60', idealGrind: [4.4, 6.0], idealTemp: [91, 96], idealRatio: [15, 17], idealTime: [155, 210], ratioRange: [10, 20, 0.5], tempRange: [80, 100, 1], timeRange: [90, 300, 5], def: { roast: 'Light', grind: 5.2, temp: 94, ratio: 16.0, time: 180 }, cheat: '15g → 240g (1:16) · 93–96°C · 2:45–3:15', grindText: 'Medium-Fine (550–750 μm · Fine sand)' },
+      espresso: { name: 'Espresso', short: 'Espresso', idealGrind: [1.8, 3.0], idealTemp: [90, 94], idealRatio: [1.8, 2.4], idealTime: [25, 33], ratioRange: [1.2, 3.5, 0.1], tempRange: [80, 100, 1], timeRange: [12, 50, 1], def: { roast: 'Medium', grind: 2.3, temp: 93, ratio: 2.0, time: 29 }, cheat: '18g in → 36g out (1:2) · 93°C · 25–32s', grindText: 'Fine (200–350 μm · Powdered sugar)' },
+      frenchPress: { name: 'French Press', short: 'French Press', idealGrind: [7.2, 8.8], idealTemp: [92, 96], idealRatio: [14, 16.5], idealTime: [240, 360], ratioRange: [10, 20, 0.5], tempRange: [80, 100, 1], timeRange: [120, 480, 10], def: { roast: 'Medium', grind: 8.0, temp: 94, ratio: 15.0, time: 270 }, cheat: '20g → 300g (1:15) · 94°C · 4:00–5:00', grindText: 'Coarse (950–1200 μm · Sea salt)' },
+      aeroPress: { name: 'AeroPress', short: 'AeroPress', idealGrind: [3.6, 5.4], idealTemp: [85, 94], idealRatio: [12, 16], idealTime: [90, 150], ratioRange: [10, 20, 0.5], tempRange: [80, 100, 1], timeRange: [45, 240, 5], def: { roast: 'Medium', grind: 4.5, temp: 90, ratio: 14.0, time: 120 }, cheat: '15g → 210g (1:14) · 88–93°C · 2:00', grindText: 'Medium-Fine (450–650 μm · Table salt)' },
+      chemex: { name: 'Chemex', short: 'Chemex', idealGrind: [5.5, 7.0], idealTemp: [92, 96], idealRatio: [15.5, 17], idealTime: [210, 285], ratioRange: [10, 20, 0.5], tempRange: [80, 100, 1], timeRange: [120, 390, 5], def: { roast: 'Light', grind: 6.2, temp: 94, ratio: 16.0, time: 240 }, cheat: '30g → 480g (1:16) · 94°C · 3:45–4:30', grindText: 'Medium-Coarse (750–900 μm · Kosher salt)' },
+      coldBrew: { name: 'Cold Brew', short: 'Cold Brew', idealGrind: [8.2, 9.8], idealTemp: [16, 24], idealRatio: [7, 10], idealTime: [43200, 57600], ratioRange: [5, 14, 0.5], tempRange: [4, 28, 1], timeRange: [21600, 86400, 1800], def: { roast: 'Dark', grind: 9.0, temp: 20, ratio: 8.0, time: 50400 }, cheat: '100g → 800g cold water (1:8) · 12–16 hrs', grindText: 'Extra Coarse (1200+ μm · Cracked pepper)' }
+    };
+
+    const CHALLENGES = [
+      { id: 'ch_sour_v60', title: 'Rescue the Sour Ethiopian V60', xp: 60, story: 'Drained way too fast and tastes sharp, salty, and thin like watery lemon juice.', params: { method: 'v60', roast: 'Light', grind: 7.8, temp: 85, ratio: 17.5, time: 115 } },
+      { id: 'ch_gush_esp', title: 'Fix a 16s Gushing Espresso', xp: 70, story: 'Sprayed out in 16 seconds with pale thin crema and puckering sour acidity.', params: { method: 'espresso', roast: 'Medium', grind: 4.5, temp: 88, ratio: 1.5, time: 16 } },
+      { id: 'ch_bitter_v60', title: 'Tame a Bitter Dark-Roast V60', xp: 65, story: 'Stalled past 4:30 at boiling heat—harsh, smoky, and chalky dry.', params: { method: 'v60', roast: 'Dark', grind: 2.8, temp: 99, ratio: 15.0, time: 280 } },
+      { id: 'ch_choked_esp', title: 'Unchoke a 46s Syrupy Burn', xp: 70, story: 'Dripped agonizingly slowly for 46 seconds with burnt-cocoa dryness.', params: { method: 'espresso', roast: 'Dark', grind: 1.2, temp: 96, ratio: 2.8, time: 46 } }
+    ];
+
+    const RECIPES = [
+      { id: 'v60_single', name: 'V60 Single-Cup (1:16)', method: 'V60', temp: 94, ratio: 16, defDose: 15, min: 12, max: 30, grind: 'Medium-Fine (Fine sand)', steps: [
+        { title: 'Bloom & Gently Swirl', start: 0, end: 45, frac: 0.16, text: 'Pour 2.5× coffee weight evenly over all grounds and give one gentle swirl.' },
+        { title: 'First Spiral Pour', start: 45, end: 90, frac: 0.60, text: 'Pour smoothly in concentric circles from center outward up to 60% water.' },
+        { title: 'Final Top-Up Pour', start: 90, end: 125, frac: 1.00, text: 'Pour remaining water gently in center-mid zone, avoiding bare walls.' },
+        { title: 'Swirl & Flat Bed Drawdown', start: 125, end: 180, frac: 1.00, text: 'Give one small clockwise swirl and let drain cleanly to a level bed.' }
+      ]},
+      { id: 'esp_norm', name: 'Modern Espresso (1:2)', method: 'Espresso', temp: 93, ratio: 2, defDose: 18, min: 14, max: 22, grind: 'Fine (Powdered sugar)', steps: [
+        { title: 'Pre-Infusion & Saturation', start: 0, end: 8, frac: 0.10, text: 'Saturate puck smoothly; first dark honey drops appear at 6–8s.' },
+        { title: 'Honey-Stream Pull', start: 8, end: 22, frac: 0.72, text: 'Watch for a centered tiger-striped viscous stream building steadily.' },
+        { title: 'Cut & Stir Shot', start: 22, end: 29, frac: 1.00, text: 'Stop pump 1–2g early to hit exact 1:2 yield, then stir before sipping!' }
+      ]},
+      { id: 'iced_flash', name: 'Japanese Iced Flash Brew', method: 'V60 Iced', temp: 95, ratio: 15, defDose: 20, min: 15, max: 32, grind: 'Medium-Fine (1–2 clicks finer)', steps: [
+        { title: 'Load 40% Ice + Hot Bloom', start: 0, end: 45, frac: 0.56, text: 'Place 40% of total water weight as clear ice in the carafe, then bloom hot.' },
+        { title: 'Concentrated Spiral Pour', start: 45, end: 95, frac: 0.80, text: 'Pour slowly in tight spirals so the hot portion extracts rich sweetness.' },
+        { title: 'Final Hot Pour', start: 95, end: 130, frac: 1.00, text: 'Finish pouring remaining hot water gently over the center.' },
+        { title: 'Swirl & Chill Over Ice', start: 130, end: 165, frac: 1.00, text: 'Swirl carafe vigorously to lock in bright floral aromatics, serve over fresh ice!' }
+      ]}
+    ];
+
+    const FLAVOR_FAMILIES = [
+      { id: 'fruity', name: 'Fruity', color: '#C9464E', overview: 'Bright, juicy berry, citrus, and stone fruit notes defining vibrant light-to-medium specialty coffees.', driver: 'High-altitude East African varietals and Natural / Honey processing.', notes: [
+        { name: 'Blueberry', cat: 'Berry', cause: 'Fruity ethyl esters boosted during whole-cherry Natural sun drying.', origin: 'Ethiopia Guji & Sidama (Natural)' },
+        { name: 'Blackcurrant', cat: 'Berry', cause: 'Thiol & phosphoric acidity synergy unique to Kenyan SL28/SL34.', origin: 'Kenya Nyeri & Kirinyaga' },
+        { name: 'Bergamot', cat: 'Citrus', cause: 'Linalool & limonene terpenes giving fragrant Earl Grey citrus peel.', origin: 'Ethiopia Yirgacheffe, Panama Gesha' },
+        { name: 'White Peach', cat: 'Stone Fruit', cause: 'Delicate lactones & crisp malic acidity in clean washed lots.', origin: 'Ethiopia Yirgacheffe, Panama Boquete' }
+      ]},
+      { id: 'floral', name: 'Floral', color: '#C65D8D', overview: 'Delicate perfume aromatics of white blossoms, orange blossom, and jasmine tea.', driver: 'Heirloom Ethiopian & Gesha genetics grown above 1,800m.', notes: [
+        { name: 'Jasmine', cat: 'Blossom', cause: 'Linalool & benzyl acetate preserved in clean light filter roasts.', origin: 'Panama Gesha, Ethiopia Yirgacheffe' },
+        { name: 'Hibiscus', cat: 'Floral Tea', cause: 'Crisp red-berry acidity paired with delicate botanical tannins.', origin: 'Rwanda Bourbon, Burundi Washed' }
+      ]},
+      { id: 'sweet', name: 'Sweet', color: '#D99B26', overview: 'Comforting caramelized sugars—caramel, wildflower honey, maple syrup, and vanilla.', driver: 'Peak ripe cherry sucrose + clean caramelization & Honey process.', notes: [
+        { name: 'Caramel', cat: 'Brown Sugar', cause: 'Thermal breakdown of natural sucrose between 170°C and 200°C.', origin: 'Colombia Huila, Guatemala Antigua' },
+        { name: 'Honey', cat: 'Sweet', cause: 'Sweet fruit mucilage retention during Yellow/Red Honey drying.', origin: 'Costa Rica Tarrazú, El Salvador' }
+      ]},
+      { id: 'nutty', name: 'Nutty/Cocoa', color: '#7A4928', overview: 'Toasted hazelnut, almond praline, creamy milk chocolate, and rich dark cacao.', driver: 'Maillard pyrazines in Latin American medium roasts.', notes: [
+        { name: 'Milk Chocolate', cat: 'Cocoa', cause: 'Balanced Maillard browning + creamy sweet body.', origin: 'Brazil Sul de Minas, Colombia' },
+        { name: 'Toasted Hazelnut', cat: 'Nutty', cause: 'Alkylpyrazines formed during medium Maillard development.', origin: 'Brazil Cerrado, Peru Amazonas' }
+      ]},
+      { id: 'spices', name: 'Spices', color: '#B35A2E', overview: 'Warming baking spices—cinnamon bark, cardamom, clove, and black pepper.', driver: 'Sumatra wet-hulling, Yemen Mokha, and anaerobic fermentation.', notes: [
+        { name: 'Cinnamon', cat: 'Brown Spice', cause: 'Cinnamaldehyde-like aromatics amplified in oxygen-free tanks.', origin: 'Colombia Anaerobic, Costa Rica' },
+        { name: 'Cardamom', cat: 'Aromatic', cause: 'Sweet herbal terpenes in ancient terraced heirloom lots.', origin: 'Yemen Mokha, Ethiopia Harrar' }
+      ]},
+      { id: 'roasted', name: 'Roasted', color: '#4A2E20', overview: 'Toasted malt, graham cracker, and smoky dark-roast cedar.', driver: 'Extended roast development nearing or past Second Crack.', notes: [
+        { name: 'Toasted Malt', cat: 'Cereal', cause: 'Warm baked Maillard crust notes in classic espresso roasts.', origin: 'Italian-style Brazil/Colombia blends' },
+        { name: 'Smoky Cedar', cat: 'Wood/Smoke', cause: 'Guaiacol phenols formed at high dark-roast temperatures.', origin: 'French Roast, Sumatra Dark' }
+      ]},
+      { id: 'winey', name: 'Winey', color: '#8C3B68', overview: 'Complex fermented fruit, apple cider sparkle, and red wine depth.', driver: 'High-elevation Naturals and controlled anaerobic maceration.', notes: [
+        { name: 'Red Wine', cat: 'Winey', cause: 'Controlled ester & organic acid buildup in Natural cherries.', origin: 'Ethiopia Harrar, Yemen, Kenya' },
+        { name: 'Rum Raisin', cat: 'Fermented', cause: 'Extended anaerobic cherry fermentation.', origin: 'Colombia Thermal Shock' }
+      ]},
+      { id: 'herbal', name: 'Herbal/Tea', color: '#4C8055', overview: 'Crisp black tea, lemongrass, and sweet mint—vs. raw hay flaws if under-roasted.', driver: 'Clean light roasts and fresh washed harvests.', notes: [
+        { name: 'Black Tea', cat: 'Tea-like', cause: 'Silky delicate tannins giving crisp tea structure.', origin: 'Washed Ethiopia & Panama' },
+        { name: 'Lemongrass', cat: 'Fresh Herbal', cause: 'Citral aromatics in crisp bright light filter roasts.', origin: 'Papua New Guinea, Ethiopia' }
+      ]},
+      { id: 'earthy', name: 'Earthy', color: '#6D6353', overview: 'Sweet cedar, forest floor, and pipe tobacco nuances.', driver: 'Indonesian Giling Basah wet-hulling and volcanic soil.', notes: [
+        { name: 'Sweet Cedar', cat: 'Woody', cause: 'Earthy aromatic profile from Sumatra wet-hulling.', origin: 'Sumatra Gayo & Mandheling' },
+        { name: 'Sweet Tobacco', cat: 'Savory', cause: 'Deep aromatic complexity in aged or medium-dark single origins.', origin: 'Java Estate, Sulawesi Toraja' }
+      ]}
+    ];
+
+    const DRINKS = [
+      { name: 'Espresso (Doppio)', size: '1.5–2 oz', ratio: '1:2 Brew Ratio', tip: 'Stir gently before sipping to blend stratified layers!', layers: [{ l: 'Golden Crema', p: 24, bg: '#D4934E', dark: true }, { l: 'Double Espresso (36g)', p: 76, bg: '#3D2114', dark: false }] },
+      { name: 'Macchiato', size: '2 oz', ratio: 'Espresso + Foam Dollop', tip: 'Ask for "Traditional Macchiato" for 2 oz stained espresso.', layers: [{ l: 'Microfoam Dollop', p: 30, bg: '#F7EFE6', dark: true }, { l: 'Double Espresso', p: 70, bg: '#422416', dark: false }] },
+      { name: 'Cortado', size: '4 oz', ratio: '1 : 1 Espresso & Milk', tip: 'The barista\'s favorite balanced midday glass.', layers: [{ l: 'Thin Foam', p: 12, bg: '#FBF6F0', dark: true }, { l: 'Steamed Milk (2 oz)', p: 44, bg: '#EAD9C5', dark: true }, { l: 'Double Espresso (2 oz)', p: 44, bg: '#4A2919', dark: false }] },
+      { name: 'Flat White', size: '5.5–6 oz', ratio: '1 : 2.5 Velvety Milk', tip: 'Thinner, glossier microfoam than a Cappuccino.', layers: [{ l: 'Glossy Microfoam', p: 14, bg: '#FAF4EC', dark: true }, { l: 'Velvety Steamed Milk', p: 54, bg: '#E8D5BF', dark: true }, { l: 'Double Espresso', p: 32, bg: '#4A2919', dark: false }] },
+      { name: 'Cappuccino', size: '5.5–6 oz', ratio: '1 : 1 : 1 Espresso · Milk · Foam', tip: 'Ask for "dry" for extra thick airy foam, "wet" for less.', layers: [{ l: 'Plush Microfoam', p: 34, bg: '#FCF8F2', dark: true }, { l: 'Steamed Milk', p: 34, bg: '#E9D7C2', dark: true }, { l: 'Double Espresso', p: 32, bg: '#4A2919', dark: false }] },
+      { name: 'Caffè Latte', size: '8–12 oz', ratio: '1 : 4+ Espresso to Milk', tip: 'Mild, creamy, sweet—in Italy say "Caffè Latte"!', layers: [{ l: 'Thin Microfoam Cap', p: 12, bg: '#FCF8F2', dark: true }, { l: 'Steamed Milk', p: 66, bg: '#ECDCC8', dark: true }, { l: 'Double Espresso', p: 22, bg: '#4A2919', dark: false }] },
+      { name: 'Long Black / Americano', size: '6–8 oz', ratio: '1 : 3 Espresso & Hot Water', tip: 'Pull espresso ON TOP of water to preserve golden crema.', layers: [{ l: 'Espresso + Crema', p: 28, bg: '#5C331E', dark: false }, { l: 'Hot Water (88°C)', p: 72, bg: '#8D674F', dark: false }] },
+      { name: 'Caffè Mocha', size: '8–10 oz', ratio: 'Espresso + Cocoa + Milk', tip: 'Whisk dark chocolate ganache into hot espresso first.', layers: [{ l: 'Silky Foam', p: 12, bg: '#FCF8F2', dark: true }, { l: 'Steamed Milk', p: 52, bg: '#E6D0B8', dark: true }, { l: 'Espresso', p: 20, bg: '#4A2919', dark: false }, { l: 'Dark Chocolate', p: 16, bg: '#2B150D', dark: false }] }
+    ];
+
+    const ORIGINS = [
+      { country: 'Ethiopia', regions: 'Yirgacheffe · Guji · Sidama', elev: '1,750–2,200m', proc: 'Washed & Natural', notes: ['Jasmine', 'Bergamot', 'Blueberry', 'White Peach'], desc: 'Birthplace of Arabica. Washed lots sing with floral Earl Grey elegance; Naturals burst with blueberry jam.' },
+      { country: 'Kenya', regions: 'Nyeri · Kirinyaga', elev: '1,600–2,100m', proc: 'Double-Washed', notes: ['Blackcurrant', 'Grapefruit', 'Hibiscus'], desc: 'Electric, juicy phosphoric acidity from SL28/SL34 varietals in red volcanic soil.' },
+      { country: 'Colombia', regions: 'Huila · Cauca · Tolima', elev: '1,500–2,100m', proc: 'Washed, Honey & Anaerobic', notes: ['Caramel', 'Blood Orange', 'Milk Chocolate'], desc: 'Silky Andean sweetness paired with world-leading Pink Bourbon and anaerobic craft.' },
+      { country: 'Panama', regions: 'Boquete · Volcán', elev: '1,400–1,950m', proc: 'Washed & Natural', notes: ['Jasmine', 'Bergamot', 'Honey', 'Peach'], desc: 'Home to legendary Boquete Gesha with intoxicating floral tea clarity.' },
+      { country: 'Guatemala', regions: 'Antigua · Huehuetenango', elev: '1,400–2,000m', proc: 'Washed', notes: ['Dark Chocolate', 'Crisp Apple', 'Toffee'], desc: 'Volcanic soils produce rich cocoa structure balanced by sparkling apple acidity.' },
+      { country: 'Brazil', regions: 'Sul de Minas · Cerrado', elev: '850–1,350m', proc: 'Natural & Pulped Natural', notes: ['Toasted Hazelnut', 'Milk Chocolate', 'Caramel'], desc: 'Creamy, low-acid nutty fudge sweetness that anchors espresso blends worldwide.' },
+      { country: 'Indonesia (Sumatra)', regions: 'Gayo · Mandheling', elev: '1,100–1,650m', proc: 'Wet-Hulled (Giling Basah)', notes: ['Sweet Cedar', 'Dark Chocolate', 'Clove'], desc: 'Full syrupy body, low acidity, and warming spice shaped by traditional wet-hulling.' }
+    ];
+
+    const GLOSSARY = [
+      { term: 'Acidity', pron: 'uh-SID-ih-tee', cat: 'Sensory', def: 'Pleasant, lively fruit brightness like citrus or apple—distinct from harsh sourness.' },
+      { term: 'Astringency', pron: 'uh-STRIN-jen-see', cat: 'Sensory', def: 'Dry, chalky mouth-puckering feel caused by over-extraction or channeling.' },
+      { term: 'Bloom', pron: 'bloom', cat: 'Brewing', def: 'Initial 35–45s pour (~2.5× coffee weight) releasing trapped CO₂ gas from fresh grounds.' },
+      { term: 'Channeling', pron: 'CHAN-ul-ing', cat: 'Espresso', def: '9-bar water blasting through cracks in an uneven puck—tasting both sour and harshly bitter.' },
+      { term: 'Crema', pron: 'KREH-muh', cat: 'Espresso', def: 'Golden hazelnut micro-foam atop fresh espresso made of emulsified oils & CO₂ bubbles.' },
+      { term: 'Cupping', pron: 'KUP-ing', cat: 'Sensory', def: 'Standardized international immersion tasting protocol using round spoons and loud slurping.' },
+      { term: 'Degassing', pron: 'dee-GAS-ing', cat: 'Roasting', def: 'Natural release of CO₂ from freshly roasted beans over the first 4–14 days.' },
+      { term: 'Extraction Yield (EY %)', pron: 'ek-STRAK-shun yeeld', cat: 'Science', def: 'Percentage of dry coffee mass dissolved into the cup—ideal sweet spot is 18%–22%.' },
+      { term: 'First Crack', pron: 'furst krak', cat: 'Roasting', def: 'Audible pop around 196°C when internal steam expands the bean—start of light roast.' },
+      { term: 'Honey Process', pron: 'HUN-ee', cat: 'Processing', def: 'Drying depulped beans with sticky fruit mucilage intact (zero bee honey involved).' },
+      { term: 'Maillard Reaction', pron: 'my-YAHR', cat: 'Roasting', def: 'Thermal browning of amino acids + sugars (~150°C+) generating nutty, caramel, and cocoa notes.' },
+      { term: 'Microfoam', pron: 'MY-kroh-fohm', cat: 'Milk', def: 'Glossy, wet-paint steamed milk with microscopic uniform bubbles, steamed to 55–65°C.' },
+      { term: 'Peaberry', pron: 'PEE-beh-ree', cat: 'Botany', def: 'Single round coffee seed formed inside ~5% of cherries instead of twin flat beans.' },
+      { term: 'TDS (Total Dissolved Solids)', pron: 'tee-dee-es', cat: 'Science', def: 'Brew strength/concentration (~1.3% for filter coffee, ~9% for espresso).' },
+      { term: 'WDT', pron: 'dub-ul-yoo dee tee', cat: 'Espresso', def: 'Weiss Distribution Technique—stirring dry grounds with thin needles to remove clumps.' }
+    ];
+
+    // =========================================================================
+    // EXTRACTION PHYSICS ENGINE (1:1 port of BrewSimulationEngine.swift)
+    // =========================================================================
+    function simulateBrew(s) {
+      const m = METHODS[s.method];
+      const midGrind = (m.idealGrind[0] + m.idealGrind[1]) / 2;
+      const midTemp = (m.idealTemp[0] + m.idealTemp[1]) / 2;
+      const midRatio = (m.idealRatio[0] + m.idealRatio[1]) / 2;
+      const midTime = (m.idealTime[0] + m.idealTime[1]) / 2;
+
+      const roastOffset = s.roast === 'Light' ? -1.15 : (s.roast === 'Dark' ? 1.45 : 0);
+      const grindDelta = (midGrind - s.grind) * (s.method === 'espresso' ? 2.1 : 1.55);
+      const tempDelta = (s.temp - midTemp) * (s.method === 'coldBrew' ? 0.14 : 0.28);
+      const timeDelta = ((s.time - midTime) / midTime) * (s.method === 'espresso' ? 5.8 : 4.2);
+      const ratioEYDelta = ((s.ratio - midRatio) / midRatio) * (s.method === 'espresso' ? 4.5 : 2.6);
+
+      const ey = Math.min(Math.max(20.0 + roastOffset + grindDelta + tempDelta + timeDelta + ratioEYDelta, 13.5), 26.8);
+
+      let tds;
+      if (s.method === 'espresso') {
+        tds = Math.min(Math.max(ey / Math.max(s.ratio, 0.8), 4.5), 14.5);
+      } else if (s.method === 'coldBrew') {
+        tds = Math.min(Math.max(ey / Math.max(s.ratio - 1.9, 2.5), 1.0), 4.0);
+      } else {
+        tds = Math.min(Math.max(ey / Math.max(s.ratio - 2.0, 5.0), 0.75), 2.15);
+      }
+
+      const idealTDS = s.method === 'espresso' ? [8.0, 11.2] : (s.method === 'coldBrew' ? [2.0, 3.2] : [1.15, 1.52]);
+      const under = ey < 18.0, over = ey > 22.0, weak = tds < idealTDS[0], strong = tds > idealTDS[1];
+
+      let zone, color, headline, diag, fix;
+      if (under) {
+        zone = weak ? 'Under-Extracted & Thin' : 'Sour & Sharp';
+        color = '#D99B26';
+        headline = 'Sharp & Under-Extracted';
+        diag = 'Fast fruit acids dissolved, but balancing caramel sugars stayed behind in the grounds.';
+        fix = 'Boost extraction: grind finer (lower setting), raise water temp, or extend brew time.';
+      } else if (over) {
+        zone = weak ? 'Hollow & Astringent' : 'Bitter & Heavy';
+        color = '#B8434A';
+        headline = 'Bitter & Over-Extracted';
+        diag = 'Excess extraction pulled harsh, dry woody tannins that overpower sweetness.';
+        fix = 'Ease off extraction: grind coarser (higher setting), cool water slightly, or shorten brew time.';
+      } else if (weak) {
+        zone = 'Clean but Mild';
+        color = '#C67B38';
+        headline = 'Sweet & Clean, Slightly Mild';
+        diag = 'Great flavor balance—just a lighter tea-like concentration.';
+        fix = `Tighten brew ratio closer to 1:${midRatio.toFixed(0)} for fuller body.`;
+      } else if (strong) {
+        zone = 'Rich & Intense';
+        color = '#C67B38';
+        headline = 'Syrupy & Intense';
+        diag = 'Well-extracted and bold—lovely with milk or diluted with a touch of hot water.';
+        fix = `Widen ratio slightly closer to 1:${midRatio.toFixed(1)} for lighter clarity.`;
+      } else {
+        zone = 'Ideal Sweet Spot';
+        color = '#3B7A57';
+        headline = 'Balanced, Sweet & Dialed In!';
+        diag = 'Vibrant aromatics, ripe sweetness, and clean finish sit in complete harmony.';
+        fix = `Spot on! Lock in EY ${ey.toFixed(1)}% · TDS ${tds.toFixed(2)}% as your daily house recipe.`;
+      }
+
+      const dist = Math.abs(ey - 20.0);
+      const clamp = v => Math.min(Math.max(v, 0.08), 0.98);
+      const sweetness = clamp(0.92 - dist * 0.11 + (s.roast === 'Medium' ? 0.05 : 0));
+      const acidity = clamp((s.roast === 'Light' ? 0.82 : s.roast === 'Medium' ? 0.58 : 0.30) + (20 - ey) * 0.075);
+      const bitterness = clamp((s.roast === 'Dark' ? 0.42 : s.roast === 'Medium' ? 0.22 : 0.12) + Math.max(0, ey - 19.5) * 0.14);
+      const bodyBase = { espresso: 0.88, frenchPress: 0.78, coldBrew: 0.72, aeroPress: 0.62, v60: 0.46, chemex: 0.38 }[s.method];
+      const body = clamp(bodyBase + ((midRatio - s.ratio) / midRatio) * 0.35);
+      const clarityBase = { chemex: 0.92, v60: 0.86, aeroPress: 0.76, coldBrew: 0.66, espresso: 0.58, frenchPress: 0.48 }[s.method];
+      const clarity = clamp(clarityBase - dist * 0.07 - (s.roast === 'Dark' ? 0.12 : 0));
+
+      const tdsMid = (idealTDS[0] + idealTDS[1]) / 2;
+      const tdsSpan = (idealTDS[1] - idealTDS[0]) / 2;
+      const score = Math.round(Math.min(Math.max(95 - dist * 4.8 - Math.max(0, Math.abs(tds - tdsMid) / tdsSpan - 0.8) * 5.2, 62), 97));
+
+      const cx = Math.min(Math.max((ey - 14.0) / 12.0, 0.05), 0.95);
+      const cy = s.method === 'espresso'
+        ? Math.min(Math.max((tds - 6.0) / 7.0, 0.06), 0.94)
+        : (s.method === 'coldBrew'
+          ? Math.min(Math.max((tds - 1.2) / 2.2, 0.06), 0.94)
+          : Math.min(Math.max((tds - 0.85) / 0.95, 0.06), 0.94));
+
+      return { ey, tds, zone, isIdeal: zone === 'Ideal Sweet Spot', color, headline, diag, fix, sweetness, acidity, bitterness, body, clarity, score, cx, cy };
+    }
+
+    function formatTime(sec, method) {
+      if (method === 'coldBrew') return (sec / 3600).toFixed(1) + ' hrs';
+      sec = Math.round(sec);
+      if (sec < 60) return sec + 's';
+      return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+    }
+
+    function getRank(xp) {
+      if (xp >= 400) return 'Pour-Over Artisan';
+      if (xp >= 150) return 'Home Brewer';
+      return 'Coffee Curious';
+    }
+
+    function updateHeader() {
+      document.getElementById('hdr-xp').textContent = state.xp + ' XP';
+      document.getElementById('hdr-rank').textContent = getRank(state.xp);
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.style.background = active ? '#4A2C1D' : 'var(--card)';
+        btn.style.color = active ? '#FFFFFF' : 'var(--foreground)';
+        btn.style.borderColor = active ? '#4A2C1D' : 'var(--border)';
+      });
+    }
+
+    // =========================================================================
+    // RENDERERS
+    // =========================================================================
+    function render() {
+      updateHeader();
+      const stage = document.getElementById('app-stage');
+      if (state.activeTab === 'learn') renderLearn(stage);
+      else if (state.activeTab === 'lab') renderLab(stage);
+      else if (state.activeTab === 'tasting') renderTasting(stage);
+      else if (state.activeTab === 'atlas') renderAtlas(stage);
+      else renderProfile(stage);
+    }
+
+    // --- 1. LEARN TAB ---
+    function renderLearn(el) {
+      const doneCount = Object.keys(state.completedLessons).length;
+      const totalLessons = UNITS.reduce((a, u) => a + u.lessons.length, 0);
+
+      let html = `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold uppercase tracking-wider" style="color:#C67B38;">Specialty Coffee Academy</div>
+              <h2 class="text-lg font-extrabold">${doneCount} of ${totalLessons} Lessons Mastered</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Tap any lesson below for its Concept Briefing + multi-format interactive quiz.</p>
+            </div>
+            <button onclick="openLesson('u1','u1_l1')" class="coffee-btn px-4 py-2.5 rounded-xl text-xs font-bold text-white" style="background:#4A2C1D;">Start Lesson 1 ▶</button>
+          </div>
+          <div class="h-2 rounded-full overflow-hidden bg-[var(--background)] border border-[var(--border)]">
+            <div class="h-full rounded-full transition-all duration-300" style="width:${Math.max(4, (doneCount / totalLessons) * 100)}%; background: linear-gradient(90deg,#C67B38,#3B7A57);"></div>
+          </div>
+        </section>
+      `;
+
+      UNITS.forEach(u => {
+        const isOpen = state.expandedUnit === u.id;
+        const unitDone = u.lessons.filter(l => state.completedLessons[l.id]).length;
+        html += `
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl overflow-hidden">
+            <button onclick="toggleUnit('${u.id}')" class="w-full text-left p-4 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-sm text-white shrink-0" style="background:${u.color};">U${u.num}</div>
+                <div class="min-w-0">
+                  <div class="text-xs font-extrabold" style="color:${u.color};">UNIT ${u.num} · ${unitDone}/${u.lessons.length} DONE</div>
+                  <div class="text-sm font-extrabold">${u.title}</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">${u.subtitle}</div>
+                </div>
+              </div>
+              <span class="text-xs font-bold text-[var(--muted-foreground)] shrink-0">${isOpen ? '▲' : '▼'}</span>
+            </button>
+            ${isOpen ? `
+              <div class="border-t border-[var(--border)] p-3 space-y-2 bg-[var(--background)]">
+                ${u.lessons.map(l => {
+                  const stars = state.completedLessons[l.id] || 0;
+                  return `
+                    <button onclick="openLesson('${u.id}','${l.id}')" class="w-full text-left bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex items-center justify-between gap-3 hover:border-[#C67B38] transition">
+                      <div class="min-w-0">
+                        <div class="text-sm font-bold">${l.title}</div>
+                        <div class="text-xs text-[var(--muted-foreground)]">${l.subtitle}</div>
+                        <div class="text-xs font-semibold mt-1 text-[var(--muted-foreground)]">${l.mins} min · +${l.xp} XP · ${l.questions.length} Qs</div>
+                      </div>
+                      <div class="shrink-0 text-xs font-extrabold">
+                        ${stars > 0 ? `<span style="color:#D99B26;">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</span>` : `<span class="px-2.5 py-1 rounded-full" style="background:${u.color}22; color:${u.color};">Start</span>`}
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
+          </section>
+        `;
+      });
+
+      el.innerHTML = html;
+    }
+
+    window.toggleUnit = id => {
+      state.expandedUnit = state.expandedUnit === id ? null : id;
+      render();
+    };
+
+    // --- LESSON BRIEFING & QUIZ MODAL ---
+    let qState = null;
+
+    window.openLesson = (unitId, lessonId) => {
+      const unit = UNITS.find(u => u.id === unitId);
+      const lesson = unit.lessons.find(l => l.id === lessonId);
+      qState = { lesson, phase: 'briefing', idx: 0, choice: null, seqAvail: [], seqPicked: [], submitted: false, correct: 0 };
+      renderQuizModal();
+      const modal = document.getElementById('quiz-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeQuizModal = () => {
+      const modal = document.getElementById('quiz-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      qState = null;
+      render();
+    };
+
+    function prepQ() {
+      const q = qState.lesson.questions[qState.idx];
+      qState.choice = null;
+      qState.submitted = false;
+      qState.seqPicked = [];
+      if (q && q.type === 'sequence') {
+        qState.seqAvail = [...q.sequence].reverse();
+        if (qState.seqAvail.length > 2) {
+          const t = qState.seqAvail[0]; qState.seqAvail[0] = qState.seqAvail[1]; qState.seqAvail[1] = t;
+        }
+      }
+    }
+
+    window.startLessonQuiz = () => { qState.phase = 'quiz'; qState.idx = 0; prepQ(); renderQuizModal(); };
+    window.pickChoice = i => { if (!qState.submitted) { qState.choice = i; renderQuizModal(); } };
+    window.pickSeq = tok => {
+      if (qState.submitted) return;
+      qState.seqAvail = qState.seqAvail.filter(t => t !== tok);
+      qState.seqPicked.push(tok);
+      renderQuizModal();
+    };
+    window.unpickSeq = idx => {
+      if (qState.submitted) return;
+      const [tok] = qState.seqPicked.splice(idx, 1);
+      qState.seqAvail.push(tok);
+      renderQuizModal();
+    };
+    window.submitQ = () => {
+      const q = qState.lesson.questions[qState.idx];
+      const ok = q.type === 'sequence'
+        ? JSON.stringify(qState.seqPicked) === JSON.stringify(q.sequence)
+        : qState.choice === q.correct;
+      qState.submitted = true;
+      qState.lastOk = ok;
+      if (ok) qState.correct++;
+      renderQuizModal();
+    };
+    window.nextQ = () => {
+      if (qState.idx + 1 < qState.lesson.questions.length) {
+        qState.idx++;
+        prepQ();
+        renderQuizModal();
+      } else {
+        const acc = qState.correct / qState.lesson.questions.length;
+        const stars = acc >= 0.99 ? 3 : (acc >= 0.6 ? 2 : 1);
+        state.completedLessons[qState.lesson.id] = Math.max(state.completedLessons[qState.lesson.id] || 0, stars);
+        state.xp += qState.lesson.xp;
+        qState.phase = 'done';
+        qState.stars = stars;
+        renderQuizModal();
+      }
+    };
+
+    function renderQuizModal() {
+      const box = document.getElementById('quiz-modal-body');
+      const l = qState.lesson;
+      if (qState.phase === 'briefing') {
+        const b = l.briefing;
+        box.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold px-2.5 py-1 rounded-full" style="background:rgba(198,123,56,0.16); color:#C67B38;">CONCEPT BRIEFING</span>
+            <button onclick="closeQuizModal()" class="text-xs font-bold text-[var(--muted-foreground)] px-2 py-1">✕ Close</button>
+          </div>
+          <h3 class="text-xl font-extrabold">${b.headline}</h3>
+          <p class="text-sm leading-relaxed">${b.summary}</p>
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-xl p-3.5 space-y-2">
+            <div class="text-xs font-extrabold" style="color:#3B7A57;">KEY TAKEAWAYS</div>
+            ${b.takeaways.map((t, i) => `<div class="text-xs flex gap-2"><span class="w-5 h-5 rounded-full text-white flex items-center justify-center font-bold shrink-0" style="background:#3B7A57;">${i+1}</span><span>${t}</span></div>`).join('')}
+          </div>
+          <div class="rounded-xl p-3 text-xs" style="background:rgba(217,155,38,0.13); border:1px solid rgba(217,155,38,0.35);">
+            <strong style="color:#C67B38;">BARISTA PRO TIP:</strong> ${b.tip}
+          </div>
+          <button onclick="startLessonQuiz()" class="coffee-btn w-full py-3 rounded-xl text-sm font-extrabold text-white" style="background:#4A2C1D;">Start ${l.questions.length}-Question Check →</button>
+        `;
+      } else if (qState.phase === 'quiz') {
+        const q = l.questions[qState.idx];
+        const canSubmit = q.type === 'sequence' ? qState.seqPicked.length === q.sequence.length : qState.choice !== null;
+        box.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold px-2.5 py-1 rounded-full" style="background:rgba(74,44,29,0.12); color:#C67B38;">${q.kind} · ${qState.idx+1}/${l.questions.length}</span>
+            <button onclick="closeQuizModal()" class="text-xs font-bold text-[var(--muted-foreground)] px-2 py-1">✕ Close</button>
+          </div>
+          ${q.banner ? `<div class="rounded-xl p-3 text-xs font-mono font-bold text-white" style="background:#1F1510;">${q.banner}</div>` : ''}
+          <h3 class="text-base font-extrabold leading-snug">${q.prompt}</h3>
+          ${q.type === 'sequence' ? `
+            <div class="space-y-2">
+              <div class="text-xs font-bold text-[var(--muted-foreground)]">YOUR SEQUENCE (tap to remove):</div>
+              <div class="space-y-1.5 min-h-[44px]">
+                ${qState.seqPicked.length === 0 ? `<div class="text-xs text-[var(--muted-foreground)] p-3 rounded-xl border border-dashed border-[var(--border)]">Tap steps below in order 1 → ${q.sequence.length}</div>` :
+                  qState.seqPicked.map((t, i) => `<button onclick="unpickSeq(${i})" class="w-full text-left px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs font-bold flex items-center gap-2"><span class="w-5 h-5 rounded-full text-white flex items-center justify-center" style="background:#4A2C1D;">${i+1}</span>${t}</button>`).join('')}
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                ${qState.seqAvail.map(t => `<button onclick="pickSeq('${t.replace(/'/g,"\\'")}')" class="coffee-btn px-3 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] text-xs font-bold">${t}</button>`).join('')}
+              </div>
+            </div>
+          ` : `
+            <div class="space-y-2">
+              ${q.choices.map((c, i) => {
+                let border = 'var(--border)', bg = 'var(--background)';
+                if (qState.submitted) {
+                  if (i === q.correct) { border = '#3B7A57'; bg = 'rgba(59,122,87,0.14)'; }
+                  else if (i === qState.choice) { border = '#B8434A'; bg = 'rgba(184,67,74,0.12)'; }
+                } else if (i === qState.choice) {
+                  border = '#C67B38'; bg = 'rgba(198,123,56,0.14)';
+                }
+                return `<button onclick="pickChoice(${i})" class="w-full text-left p-3 rounded-xl text-xs font-semibold flex gap-2.5 items-start" style="border:1.5px solid ${border}; background:${bg};"><span class="font-extrabold">${String.fromCharCode(65+i)}.</span><span>${c}</span></button>`;
+              }).join('')}
+            </div>
+          `}
+          ${qState.submitted ? `
+            <div class="rounded-xl p-3 text-xs space-y-1" style="background:${qState.lastOk ? 'rgba(59,122,87,0.13)' : 'rgba(184,67,74,0.12)'}; border:1px solid ${qState.lastOk ? '#3B7A57' : '#B8434A'};">
+              <div class="font-extrabold" style="color:${qState.lastOk ? '#3B7A57' : '#B8434A'};">${qState.lastOk ? '✓ Spot On!' : 'Barista Note'}</div>
+              <div>${q.explanation}</div>
+            </div>
+            <button onclick="nextQ()" class="coffee-btn w-full py-3 rounded-xl text-sm font-extrabold text-white" style="background:${qState.lastOk ? '#3B7A57' : '#C67B38'};">${qState.idx + 1 < l.questions.length ? 'Continue →' : 'Finish Lesson'}</button>
+          ` : `
+            <button onclick="submitQ()" ${canSubmit ? '' : 'disabled'} class="coffee-btn w-full py-3 rounded-xl text-sm font-extrabold text-white disabled:opacity-40" style="background:#4A2C1D;">Check Answer</button>
+          `}
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="text-center space-y-3 py-3">
+            <div class="text-3xl" style="color:#D99B26;">${'★'.repeat(qState.stars)}${'☆'.repeat(3-qState.stars)}</div>
+            <h3 class="text-xl font-extrabold">Dialed In!</h3>
+            <p class="text-xs text-[var(--muted-foreground)]">${l.title} completed · ${qState.correct}/${l.questions.length} correct · <strong>+${l.xp} XP</strong></p>
+            <button onclick="closeQuizModal()" class="coffee-btn w-full py-3 rounded-xl text-sm font-extrabold text-white" style="background:#4A2C1D;">Back to Academy</button>
+          </div>
+        `;
+      }
+    }
+
+    // --- 2. BREW LAB & TIMER TAB ---
+    function renderLab(el) {
+      const subNav = `
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="setLabSub('sim')" class="coffee-btn py-2 rounded-xl text-xs font-bold border border-[var(--border)]" style="background:${state.labSubTab==='sim' ? '#C67B38' : 'var(--card)'}; color:${state.labSubTab==='sim' ? '#fff' : 'var(--foreground)'};">Extraction Simulator</button>
+          <button onclick="setLabSub('timer')" class="coffee-btn py-2 rounded-xl text-xs font-bold border border-[var(--border)]" style="background:${state.labSubTab==='timer' ? '#C67B38' : 'var(--card)'}; color:${state.labSubTab==='timer' ? '#fff' : 'var(--foreground)'};">Guided Brew Timer</button>
+        </div>
+      `;
+
+      if (state.labSubTab === 'sim') {
+        const s = state.sim;
+        const m = METHODS[s.method];
+        const res = simulateBrew(s);
+
+        // Check active challenge completion
+        let challengeBanner = '';
+        if (s.activeChallenge) {
+          const ch = s.activeChallenge;
+          const solvedNow = res.isIdeal;
+          if (solvedNow && !state.solvedChallenges.has(ch.id)) {
+            state.solvedChallenges.add(ch.id);
+            state.xp += ch.xp;
+            updateHeader();
+          }
+          challengeBanner = `
+            <div class="rounded-2xl p-3.5 text-xs space-y-1.5" style="background:${solvedNow ? 'rgba(59,122,87,0.14)' : 'rgba(184,67,74,0.11)'}; border:1.5px solid ${solvedNow ? '#3B7A57' : '#B8434A'};">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold" style="color:${solvedNow ? '#3B7A57' : '#B8434A'};">${solvedNow ? '✓ CHALLENGE SOLVED! +' + ch.xp + ' XP' : 'ACTIVE DIAL-IN MISSION'}</span>
+                <button onclick="exitChallenge()" class="font-bold underline">Exit</button>
+              </div>
+              <div class="text-sm font-extrabold">${ch.title}</div>
+              <div>${solvedNow ? 'You dialed this cup cleanly into the 18–22% Ideal Sweet Spot!' : ch.story}</div>
+            </div>
+          `;
+        } else {
+          challengeBanner = `
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold" style="color:#C67B38;">DIAL-IN RESCUE CHALLENGES (${state.solvedChallenges.size}/${CHALLENGES.length})</span>
+                <span class="text-xs text-[var(--muted-foreground)]">Tap to rescue a cup</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${CHALLENGES.map(c => {
+                  const done = state.solvedChallenges.has(c.id);
+                  return `<button onclick="loadChallenge('${c.id}')" class="text-left p-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs hover:border-[#C67B38]"><div class="font-bold flex justify-between"><span>${c.title}</span><span style="color:${done ? '#3B7A57' : '#C67B38'};">${done ? '✓' : '+'+c.xp+' XP'}</span></div></button>`;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        const dotX = (res.cx * 300).toFixed(1);
+        const dotY = ((1 - res.cy) * 160).toFixed(1);
+
+        el.innerHTML = subNav + challengeBanner + `
+          <div class="flex gap-1.5 overflow-x-auto pb-1">
+            ${Object.entries(METHODS).map(([k, mv]) => `
+              <button onclick="pickSimMethod('${k}')" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border" style="background:${s.method===k ? '#4A2C1D' : 'var(--card)'}; color:${s.method===k ? '#fff' : 'var(--foreground)'}; border-color:${s.method===k ? '#4A2C1D' : 'var(--border)'};">${mv.short}</button>
+            `).join('')}
+          </div>
+
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full text-white" style="background:${res.color};">${res.zone}</span>
+                <h3 class="text-base font-extrabold mt-1">${res.headline}</h3>
+              </div>
+              <div class="text-right font-mono">
+                <div class="text-xl font-extrabold" style="color:${res.color};">${res.score}<span class="text-xs font-semibold text-[var(--muted-foreground)]">/100</span></div>
+                <div class="text-xs text-[var(--muted-foreground)]">EY ${res.ey.toFixed(1)}% · TDS ${res.tds.toFixed(2)}%</div>
+              </div>
+            </div>
+
+            <!-- Live SVG Brewing Control Chart Compass -->
+            <svg viewBox="0 0 300 160" class="w-full h-44 rounded-xl border border-[var(--border)] bg-[var(--background)]">
+              <line x1="100" y1="0" x2="100" y2="160" stroke="currentColor" stroke-opacity="0.16" stroke-dasharray="4 4"/>
+              <line x1="200" y1="0" x2="200" y2="160" stroke="currentColor" stroke-opacity="0.16" stroke-dasharray="4 4"/>
+              <line x1="0" y1="52" x2="300" y2="52" stroke="currentColor" stroke-opacity="0.16" stroke-dasharray="4 4"/>
+              <line x1="0" y1="108" x2="300" y2="108" stroke="currentColor" stroke-opacity="0.16" stroke-dasharray="4 4"/>
+              <rect x="100" y="52" width="100" height="56" rx="8" fill="#3B7A57" fill-opacity="0.16" stroke="#3B7A57" stroke-width="1.5"/>
+              <text x="150" y="84" text-anchor="middle" font-size="12" font-weight="800" fill="#3B7A57">SWEET SPOT</text>
+              <text x="50" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="#D99B26">SOUR / UNDER</text>
+              <text x="250" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="#B8434A">BITTER / OVER</text>
+              <text x="150" y="148" text-anchor="middle" font-size="12" font-weight="600" fill="currentColor" fill-opacity="0.55">WEAK / THIN</text>
+              <circle cx="${dotX}" cy="${dotY}" r="13" fill="${res.color}" fill-opacity="0.25"/>
+              <circle cx="${dotX}" cy="${dotY}" r="7" fill="${res.color}" stroke="#FFFFFF" stroke-width="2.5"/>
+            </svg>
+
+            <p class="text-xs text-[var(--muted-foreground)]">${res.diag}</p>
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs">
+              <strong style="color:#C67B38;">Barista Fix:</strong> ${res.fix}
+            </div>
+          </section>
+
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-[var(--muted-foreground)]">BREW PARAMETERS</span>
+              <button onclick="resetSim()" class="text-xs font-bold" style="color:#C67B38;">Reset Ideal</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              ${['Light','Medium','Dark'].map(r => `
+                <button onclick="setSimVal('roast','${r}')" class="py-1.5 rounded-xl text-xs font-bold border" style="background:${s.roast===r ? '#4A2C1D' : 'var(--background)'}; color:${s.roast===r ? '#fff' : 'var(--foreground)'}; border-color:var(--border);">${r} Roast</button>
+              `).join('')}
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs font-bold"><span>Grind Size</span><span class="font-mono" style="color:#C67B38;">${s.grind.toFixed(1)} (~${Math.round(150 + s.grind*115)} μm)</span></div>
+              <input type="range" min="1" max="10" step="0.1" value="${s.grind}" oninput="setSimVal('grind', parseFloat(this.value))" class="w-full"/>
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs font-bold"><span>Water Temperature</span><span class="font-mono" style="color:#C67B38;">${Math.round(s.temp)}°C (${Math.round(s.temp*9/5+32)}°F)</span></div>
+              <input type="range" min="${m.tempRange[0]}" max="${m.tempRange[1]}" step="${m.tempRange[2]}" value="${s.temp}" oninput="setSimVal('temp', parseFloat(this.value))" class="w-full"/>
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs font-bold"><span>Brew Ratio (Coffee : Water)</span><span class="font-mono" style="color:#C67B38;">1 : ${s.ratio.toFixed(1)}</span></div>
+              <input type="range" min="${m.ratioRange[0]}" max="${m.ratioRange[1]}" step="${m.ratioRange[2]}" value="${s.ratio}" oninput="setSimVal('ratio', parseFloat(this.value))" class="w-full"/>
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs font-bold"><span>Total Brew Time</span><span class="font-mono" style="color:#C67B38;">${formatTime(s.time, s.method)}</span></div>
+              <input type="range" min="${m.timeRange[0]}" max="${m.timeRange[1]}" step="${m.timeRange[2]}" value="${s.time}" oninput="setSimVal('time', parseFloat(this.value))" class="w-full"/>
+            </div>
+
+            <div class="pt-2 border-t border-[var(--border)] space-y-1.5">
+              ${[
+                ['Sweetness', res.sweetness, '#D99B26'],
+                ['Acidity', res.acidity, '#B8434A'],
+                ['Bitterness', res.bitterness, '#4A2C1D'],
+                ['Body', res.body, '#C67B38'],
+                ['Clarity', res.clarity, '#3D6B82']
+              ].map(([lbl, val, col]) => `
+                <div class="flex items-center gap-2 text-xs">
+                  <span class="w-20 font-bold">${lbl}</span>
+                  <div class="flex-1 h-2 rounded-full bg-[var(--background)] overflow-hidden"><div class="h-full rounded-full" style="width:${Math.round(val*100)}%; background:${col};"></div></div>
+                  <span class="w-7 text-right font-mono text-[var(--muted-foreground)]">${Math.round(val*100)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        `;
+      } else {
+        const rec = RECIPES.find(r => r.id === state.timer.recipeId);
+        const totalWater = Math.round(state.timer.dose * rec.ratio);
+        const totalSec = rec.steps[rec.steps.length - 1].end;
+        const curStep = rec.steps.find(st => state.timer.elapsed >= st.start && state.timer.elapsed < st.end) || rec.steps[rec.steps.length - 1];
+        const targetG = Math.round(totalWater * curStep.frac);
+        const pct = Math.min(state.timer.elapsed / totalSec, 1);
+        const dash = (2 * Math.PI * 66).toFixed(1);
+        const offset = ((1 - pct) * 2 * Math.PI * 66).toFixed(1);
+
+        el.innerHTML = subNav + `
+          <div class="flex gap-1.5 overflow-x-auto pb-1">
+            ${RECIPES.map(r => `<button onclick="pickRecipe('${r.id}')" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border" style="background:${rec.id===r.id ? '#4A2C1D' : 'var(--card)'}; color:${rec.id===r.id ? '#fff' : 'var(--foreground)'}; border-color:var(--border);">${r.name}</button>`).join('')}
+          </div>
+
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="p-2.5 rounded-xl bg-[var(--background)]"><div class="text-lg font-extrabold font-mono">${state.timer.dose}g</div><div class="text-xs text-[var(--muted-foreground)]">Coffee</div></div>
+              <div class="p-2.5 rounded-xl bg-[var(--background)]"><div class="text-lg font-extrabold font-mono" style="color:#3D6B82;">${totalWater}g</div><div class="text-xs text-[var(--muted-foreground)]">Water/Yield</div></div>
+              <div class="p-2.5 rounded-xl bg-[var(--background)]"><div class="text-lg font-extrabold font-mono" style="color:#C67B38;">${rec.temp}°C</div><div class="text-xs text-[var(--muted-foreground)]">Temp</div></div>
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs font-bold"><span>Scale Coffee Dose</span><span class="font-mono">${state.timer.dose}g · ${rec.grind}</span></div>
+              <input type="range" min="${rec.min}" max="${rec.max}" step="1" value="${state.timer.dose}" ${state.timer.running ? 'disabled' : ''} oninput="setTimerDose(parseInt(this.value))" class="w-full"/>
+            </div>
+          </section>
+
+          <section class="rounded-2xl p-5 text-center text-white space-y-4" style="background:#1F1510;">
+            <div class="relative inline-flex items-center justify-center">
+              <svg viewBox="0 0 160 160" class="w-40 h-40 -rotate-90">
+                <circle cx="80" cy="80" r="66" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="11"/>
+                <circle cx="80" cy="80" r="66" fill="none" stroke="#E09A4B" stroke-width="11" stroke-linecap="round" stroke-dasharray="${dash}" stroke-dashoffset="${offset}"/>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <div class="text-3xl font-extrabold font-mono">${formatTime(state.timer.elapsed, 'v60')}</div>
+                <div class="text-xs opacity-70 font-mono">of ${formatTime(totalSec, 'v60')}</div>
+                <div class="text-xs font-extrabold mt-1" style="color:#E09A4B;">Pour to ${targetG}g</div>
+              </div>
+            </div>
+            <div class="space-y-1">
+              <div class="text-xs font-extrabold uppercase tracking-wider" style="color:${state.timer.done ? '#7ED4A2' : '#E09A4B'};">${state.timer.done ? '✓ Brew Complete! (+25 XP)' : curStep.title}</div>
+              <p class="text-xs opacity-90 max-w-md mx-auto">${state.timer.done ? 'Swirl gently, let cool 2 minutes so sweetness blooms, and enjoy!' : curStep.text}</p>
+            </div>
+            <div class="flex gap-2 justify-center max-w-xs mx-auto">
+              <button onclick="toggleTimer()" class="coffee-btn flex-1 py-2.5 rounded-xl text-xs font-extrabold text-white" style="background:#C67B38;">${state.timer.running ? 'Pause' : (state.timer.elapsed > 0 ? 'Resume' : 'Start Brew')}</button>
+              <button onclick="resetTimer()" class="coffee-btn px-4 py-2.5 rounded-xl text-xs font-extrabold text-white" style="background:#3A281E;">Reset</button>
+            </div>
+          </section>
+
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2">
+            <div class="text-xs font-extrabold text-[var(--muted-foreground)]">POUR SCHEDULE</div>
+            ${rec.steps.map((st, idx) => {
+              const active = state.timer.running && curStep.title === st.title;
+              const g = Math.round(totalWater * st.frac);
+              return `
+                <div class="p-2.5 rounded-xl text-xs flex justify-between gap-2" style="background:${active ? 'rgba(198,123,56,0.14)' : 'var(--background)'}; border:1px solid ${active ? '#C67B38' : 'var(--border)'};">
+                  <div><strong>${idx+1}. ${st.title}</strong><div class="text-[var(--muted-foreground)]">${st.text}</div></div>
+                  <div class="font-mono font-bold shrink-0" style="color:#C67B38;">${g}g</div>
+                </div>
+              `;
+            }).join('')}
+          </section>
+        `;
+      }
+    }
+
+    window.setLabSub = v => { state.labSubTab = v; render(); };
+    window.pickSimMethod = k => { state.sim = { method: k, ...METHODS[k].def, activeChallenge: null }; render(); };
+    window.setSimVal = (k, v) => { state.sim[k] = v; render(); };
+    window.resetSim = () => { const m = state.sim.method; state.sim = { method: m, ...METHODS[m].def, activeChallenge: state.sim.activeChallenge }; render(); };
+    window.loadChallenge = id => { const ch = CHALLENGES.find(c => c.id === id); state.sim = { ...ch.params, activeChallenge: ch }; render(); };
+    window.exitChallenge = () => { state.sim.activeChallenge = null; render(); };
+
+    window.pickRecipe = id => {
+      resetTimer();
+      const rec = RECIPES.find(r => r.id === id);
+      state.timer.recipeId = id;
+      state.timer.dose = rec.defDose;
+      render();
+    };
+    window.setTimerDose = d => { state.timer.dose = d; render(); };
+    window.toggleTimer = () => {
+      const rec = RECIPES.find(r => r.id === state.timer.recipeId);
+      const totalSec = rec.steps[rec.steps.length - 1].end;
+      if (state.timer.elapsed >= totalSec) { state.timer.elapsed = 0; state.timer.done = false; }
+      state.timer.running = !state.timer.running;
+      if (state.timer.running) {
+        state.timer.intervalId = setInterval(() => {
+          state.timer.elapsed++;
+          if (state.timer.elapsed >= totalSec) {
+            clearInterval(state.timer.intervalId);
+            state.timer.running = false;
+            state.timer.done = true;
+            state.brewsFinished++;
+            state.xp += 25;
+          }
+          if (state.activeTab === 'lab' && state.labSubTab === 'timer') render();
+          else updateHeader();
+        }, 1000);
+      } else {
+        clearInterval(state.timer.intervalId);
+      }
+      render();
+    };
+    window.resetTimer = () => {
+      clearInterval(state.timer.intervalId);
+      state.timer.running = false;
+      state.timer.elapsed = 0;
+      state.timer.done = false;
+      render();
+    };
+
+    // --- 3. TASTING STUDIO (FLAVOR WHEEL + JOURNAL) ---
+    function renderTasting(el) {
+      const subNav = `
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="setTasteSub('wheel')" class="coffee-btn py-2 rounded-xl text-xs font-bold border border-[var(--border)]" style="background:${state.tastingSubTab==='wheel' ? '#C67B38' : 'var(--card)'}; color:${state.tastingSubTab==='wheel' ? '#fff' : 'var(--foreground)'};">Interactive Flavor Wheel</button>
+          <button onclick="setTasteSub('journal')" class="coffee-btn py-2 rounded-xl text-xs font-bold border border-[var(--border)]" style="background:${state.tastingSubTab==='journal' ? '#C67B38' : 'var(--card)'}; color:${state.tastingSubTab==='journal' ? '#fff' : 'var(--foreground)'};">Tasting Journal (${state.journal.length})</button>
+        </div>
+      `;
+
+      if (state.tastingSubTab === 'wheel') {
+        const fam = FLAVOR_FAMILIES.find(f => f.id === state.selectedFamilyId);
+        const n = FLAVOR_FAMILIES.length;
+        const cx = 130, cy = 130, rIn = 44;
+
+        const wedges = FLAVOR_FAMILIES.map((f, i) => {
+          const a0 = (i * (360 / n) - 90) * Math.PI / 180;
+          const a1 = ((i + 1) * (360 / n) - 90) * Math.PI / 180;
+          const sel = f.id === fam.id;
+          const rOut = sel ? 122 : 112;
+          const x1 = cx + rOut * Math.cos(a0), y1 = cy + rOut * Math.sin(a0);
+          const x2 = cx + rOut * Math.cos(a1), y2 = cy + rOut * Math.sin(a1);
+          const x3 = cx + rIn * Math.cos(a1), y3 = cy + rIn * Math.sin(a1);
+          const x4 = cx + rIn * Math.cos(a0), y4 = cy + rIn * Math.sin(a0);
+          const mid = (a0 + a1) / 2;
+          const tx = cx + (rIn + rOut) * 0.52 * Math.cos(mid);
+          const ty = cy + (rIn + rOut) * 0.52 * Math.sin(mid);
+          return `
+            <g onclick="pickFlavor('${f.id}')" style="cursor:pointer;">
+              <path d="M${x1.toFixed(1)},${y1.toFixed(1)} A${rOut},${rOut} 0 0,1 ${x2.toFixed(1)},${y2.toFixed(1)} L${x3.toFixed(1)},${y3.toFixed(1)} A${rIn},${rIn} 0 0,0 ${x4.toFixed(1)},${y4.toFixed(1)} Z"
+                fill="${f.color}" opacity="${sel ? 1 : 0.82}" stroke="#FFFFFF" stroke-width="${sel ? 2.5 : 1.2}"/>
+              <text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="12" font-weight="700" fill="#FFFFFF" pointer-events="none">${f.name.slice(0,5)}</text>
+            </g>
+          `;
+        }).join('');
+
+        el.innerHTML = subNav + `
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3 text-center">
+            <div class="text-xs font-extrabold text-[var(--muted-foreground)]">TAP ANY WEDGE TO EXPLORE AROMA CHEMISTRY</div>
+            <svg viewBox="0 0 260 260" class="w-64 h-64 mx-auto">
+              ${wedges}
+              <circle cx="130" cy="130" r="42" fill="var(--card)"/>
+              <text x="130" y="130" text-anchor="middle" dominant-baseline="middle" font-size="13" font-weight="800" fill="${fam.color}">${fam.name}</text>
+            </svg>
+            <div class="flex flex-wrap justify-center gap-1.5">
+              ${FLAVOR_FAMILIES.map(f => `<button onclick="pickFlavor('${f.id}')" class="px-2.5 py-1 rounded-full text-xs font-bold border" style="background:${f.id===fam.id ? f.color : 'var(--background)'}; color:${f.id===fam.id ? '#fff' : 'var(--foreground)'}; border-color:${f.id===fam.id ? f.color : 'var(--border)'};">${f.name}</button>`).join('')}
+            </div>
+          </section>
+
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg font-extrabold" style="color:${fam.color};">${fam.name} Family</h3>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full" style="background:${fam.color}20; color:${fam.color};">${fam.notes.length} Key Notes</span>
+            </div>
+            <p class="text-xs leading-relaxed">${fam.overview}</p>
+            <div class="p-3 rounded-xl text-xs" style="background:${fam.color}16;"><strong>Where it comes from:</strong> ${fam.driver}</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${fam.notes.map(nt => `
+                <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1 text-xs">
+                  <div class="flex justify-between font-extrabold"><span>${nt.name}</span><span style="color:${fam.color};">${nt.cat}</span></div>
+                  <p class="text-[var(--muted-foreground)]">${nt.cause}</p>
+                  <div class="font-bold" style="color:${fam.color};">Origins: ${nt.origin}</div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        `;
+      } else {
+        el.innerHTML = subNav + `
+          <form onsubmit="addCupLog(event)" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+            <div class="text-xs font-extrabold" style="color:#C67B38;">LOG A NEW COFFEE (+20 XP)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="log-name" required placeholder="Coffee Name (e.g. Guji Natural)" class="px-3 py-2 rounded-xl text-xs bg-[var(--background)] border border-[var(--border)]"/>
+              <input id="log-origin" required placeholder="Origin (e.g. Ethiopia)" class="px-3 py-2 rounded-xl text-xs bg-[var(--background)] border border-[var(--border)]"/>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <select id="log-proc" class="px-2.5 py-2 rounded-xl text-xs bg-[var(--background)] border border-[var(--border)]"><option>Washed</option><option>Natural</option><option>Honey</option><option>Anaerobic</option></select>
+              <select id="log-roast" class="px-2.5 py-2 rounded-xl text-xs bg-[var(--background)] border border-[var(--border)]"><option>Light</option><option>Medium</option><option>Dark</option></select>
+              <select id="log-method" class="px-2.5 py-2 rounded-xl text-xs bg-[var(--background)] border border-[var(--border)]"><option>V60</option><option>Espresso</option><option>French Press</option><option>AeroPress</option></select>
+            </div>
+            <input id="log-tags" placeholder="Flavor tags comma-separated (e.g. Jasmine, Caramel, Peach)" class="w-full px-3 py-2 rounded-xl text-xs bg-[var(--background)] border border-[var(--border)]"/>
+            <input id="log-notes" placeholder="Tasting notes & brew recipe..." class="w-full px-3 py-2 rounded-xl text-xs bg-[var(--background)] border border-[var(--border)]"/>
+            <button type="submit" class="coffee-btn w-full py-2.5 rounded-xl text-xs font-extrabold text-white" style="background:#4A2C1D;">Save Tasting Scorecard (+20 XP)</button>
+          </form>
+
+          <div class="space-y-3">
+            ${state.journal.map(j => {
+              const pts = 50 + j.scores.aroma + j.scores.acidity + j.scores.sweetness + j.scores.body + j.scores.finish;
+              return `
+                <article class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2">
+                  <div class="flex justify-between items-start gap-2">
+                    <div>
+                      <h3 class="text-sm font-extrabold">${j.name}</h3>
+                      <div class="text-xs text-[var(--muted-foreground)]">${j.roaster} · ${j.origin} · ${j.process} · ${j.roast} · ${j.method}</div>
+                    </div>
+                    <div class="px-2.5 py-1 rounded-xl text-center bg-[var(--background)] border border-[var(--border)]">
+                      <div class="text-base font-extrabold font-mono" style="color:#3B7A57;">${pts}</div>
+                      <div class="text-xs text-[var(--muted-foreground)]">SCA</div>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${j.tags.map(t => `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold" style="background:rgba(198,123,56,0.16); color:#C67B38;">${t}</span>`).join('')}
+                  </div>
+                  ${j.notes ? `<p class="text-xs text-[var(--muted-foreground)]">${j.notes}</p>` : ''}
+                </article>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+    }
+
+    window.setTasteSub = v => { state.tastingSubTab = v; render(); };
+    window.pickFlavor = id => { state.selectedFamilyId = id; render(); };
+    window.addCupLog = e => {
+      e.preventDefault();
+      const name = document.getElementById('log-name').value.trim();
+      const origin = document.getElementById('log-origin').value.trim();
+      const tags = document.getElementById('log-tags').value.split(',').map(s => s.trim()).filter(Boolean);
+      state.journal.unshift({
+        id: Date.now(),
+        name, roaster: 'Home Bar', origin,
+        process: document.getElementById('log-proc').value,
+        roast: document.getElementById('log-roast').value,
+        method: document.getElementById('log-method').value,
+        tags: tags.length ? tags : ['Balanced', 'Sweet'],
+        scores: { aroma: 8, acidity: 8, sweetness: 9, body: 8, finish: 8 },
+        notes: document.getElementById('log-notes').value.trim()
+      });
+      state.xp += 20;
+      render();
+    };
+
+    // --- 4. COFFEE ATLAS ---
+    function renderAtlas(el) {
+      const q = state.atlasQuery.toLowerCase();
+      let content = '';
+      if (state.atlasSubTab === 'drinks') {
+        content = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">` +
+          DRINKS.filter(d => !q || d.name.toLowerCase().includes(q) || d.ratio.toLowerCase().includes(q)).map(d => `
+            <article class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 flex gap-3">
+              <div class="w-20 rounded-xl overflow-hidden flex flex-col shrink-0 border border-[var(--border)]" style="height:108px;">
+                ${d.layers.map(ly => `<div class="flex items-center justify-center text-center px-1 font-bold" style="height:${ly.p}%; background:${ly.bg}; color:${ly.dark ? '#26160E' : '#FFFFFF'}; font-size:10px; line-height:1.1;">${ly.l.split(' ')[0]}</div>`).join('')}
+              </div>
+              <div class="space-y-1 text-xs min-w-0">
+                <div class="text-sm font-extrabold">${d.name}</div>
+                <div class="font-bold" style="color:#C67B38;">${d.size} · ${d.ratio}</div>
+                <div class="text-[var(--muted-foreground)]">${d.tip}</div>
+              </div>
+            </article>
+          `).join('') + `</div>`;
+      } else if (state.atlasSubTab === 'origins') {
+        content = `<div class="space-y-2.5">` +
+          ORIGINS.filter(o => !q || o.country.toLowerCase().includes(q) || o.notes.join(' ').toLowerCase().includes(q)).map(o => `
+            <article class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-1.5 text-xs">
+              <div class="flex justify-between items-center"><h3 class="text-sm font-extrabold">${o.country}</h3><span class="font-mono font-bold" style="color:#3B7A57;">${o.elev}</span></div>
+              <div class="font-bold" style="color:#C67B38;">${o.regions} · ${o.proc}</div>
+              <p class="text-[var(--muted-foreground)]">${o.desc}</p>
+              <div class="flex flex-wrap gap-1.5 pt-1">${o.notes.map(n => `<span class="px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] font-bold">${n}</span>`).join('')}</div>
+            </article>
+          `).join('') + `</div>`;
+      } else if (state.atlasSubTab === 'ratios') {
+        content = `<div class="space-y-2.5">` +
+          Object.entries(METHODS).map(([k, mv]) => `
+            <article class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-wrap justify-between items-center gap-2 text-xs">
+              <div class="space-y-1">
+                <div class="text-sm font-extrabold">${mv.name}</div>
+                <div class="font-mono font-bold" style="color:#C67B38;">${mv.cheat}</div>
+                <div class="text-[var(--muted-foreground)]">Grind: ${mv.grindText}</div>
+              </div>
+              <button onclick="openMethodInLab('${k}')" class="coffee-btn px-3 py-1.5 rounded-full font-bold text-white" style="background:#4A2C1D;">Try in Lab →</button>
+            </article>
+          `).join('') + `</div>`;
+      } else {
+        content = `<div class="space-y-2">` +
+          GLOSSARY.filter(g => !q || g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q)).map(g => `
+            <article class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-1 text-xs">
+              <div class="flex justify-between"><span class="text-sm font-extrabold">${g.term}</span><span class="font-bold" style="color:#C67B38;">${g.cat}</span></div>
+              <div class="font-mono text-[var(--muted-foreground)]">/${g.pron}/</div>
+              <p>${g.def}</p>
+            </article>
+          `).join('') + `</div>`;
+      }
+
+      el.innerHTML = `
+        <div class="grid grid-cols-4 gap-1.5">
+          ${[['drinks','Drinks'],['origins','Origins'],['ratios','Ratios'],['glossary','Glossary']].map(([k,lbl]) => `
+            <button onclick="setAtlasSub('${k}')" class="py-2 rounded-xl text-xs font-bold border border-[var(--border)]" style="background:${state.atlasSubTab===k ? '#C67B38' : 'var(--card)'}; color:${state.atlasSubTab===k ? '#fff' : 'var(--foreground)'};">${lbl}</button>
+          `).join('')}
+        </div>
+        <input value="${state.atlasQuery}" oninput="setAtlasQuery(this.value)" placeholder="Search ${state.atlasSubTab}..." class="w-full px-3.5 py-2.5 rounded-xl text-xs bg-[var(--card)] border border-[var(--border)]"/>
+        ${content}
+      `;
+    }
+
+    window.setAtlasSub = v => { state.atlasSubTab = v; render(); };
+    window.setAtlasQuery = v => { state.atlasQuery = v; render(); };
+    window.openMethodInLab = k => { state.activeTab = 'lab'; state.labSubTab = 'sim'; pickSimMethod(k); };
+
+    // --- 5. PROFILE TAB ---
+    function renderProfile(el) {
+      const lessonsDone = Object.keys(state.completedLessons).length;
+      const badges = [
+        { title: 'First Pour', sub: 'Finish 1 lesson', ok: lessonsDone >= 1 },
+        { title: 'Origin Scholar', sub: 'Finish 3 lessons', ok: lessonsDone >= 3 },
+        { title: 'Sweet Spot Dial-In', sub: 'Solve 1 Brew Lab mission', ok: state.solvedChallenges.size >= 1 },
+        { title: 'Morning Ritual', sub: 'Finish 1 Brew Timer', ok: state.brewsFinished >= 1 },
+        { title: 'Sensory Palate', sub: 'Log 3+ Tasting Cups', ok: state.journal.length >= 3 },
+        { title: 'Head Barista', sub: 'Earn 200+ XP', ok: state.xp >= 200 }
+      ];
+      el.innerHTML = `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="flex justify-between items-center">
+            <div>
+              <div class="text-xs font-extrabold" style="color:#C67B38;">CURRENT BARISTA RANK</div>
+              <h2 class="text-xl font-extrabold">${getRank(state.xp)}</h2>
+            </div>
+            <div class="text-2xl font-extrabold font-mono" style="color:#3B7A57;">${state.xp} XP</div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
+            <div class="p-3 rounded-xl bg-[var(--background)]"><div class="text-lg font-extrabold">${lessonsDone}/24</div><div class="text-[var(--muted-foreground)]">Lessons</div></div>
+            <div class="p-3 rounded-xl bg-[var(--background)]"><div class="text-lg font-extrabold">${state.solvedChallenges.size}/${CHALLENGES.length}</div><div class="text-[var(--muted-foreground)]">Dial-Ins</div></div>
+            <div class="p-3 rounded-xl bg-[var(--background)]"><div class="text-lg font-extrabold">${state.brewsFinished}</div><div class="text-[var(--muted-foreground)]">Guided Brews</div></div>
+            <div class="p-3 rounded-xl bg-[var(--background)]"><div class="text-lg font-extrabold">${state.journal.length}</div><div class="text-[var(--muted-foreground)]">Cups Logged</div></div>
+          </div>
+        </section>
+
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="text-xs font-extrabold text-[var(--muted-foreground)]">ROASTERY BADGES</div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-center text-xs">
+            ${badges.map(b => `
+              <div class="p-3 rounded-xl border" style="background:${b.ok ? 'rgba(59,122,87,0.12)' : 'var(--background)'}; border-color:${b.ok ? '#3B7A57' : 'var(--border)'}; opacity:${b.ok ? 1 : 0.65};">
+                <div class="text-lg mb-1">${b.ok ? '★' : '○'}</div>
+                <div class="font-extrabold">${b.title}</div>
+                <div class="text-[var(--muted-foreground)]">${b.sub}</div>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    // Bind top tab buttons
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeTab = btn.dataset.tab;
+        render();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>
